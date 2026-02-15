@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+
+{% block title %}Добавить товар - GaMPT{% endblock %}
+
+{% block nav_links %}
+<li><a href="{% url 'supplier_home' %}">Главная</a></li>
+<li><a href="{% url 'supplier_inventory' %}">Склад</a></li>
+<li><a href="{% url 'supplier_add_product' %}">Добавить товар</a></li>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-container {
+        max-width: 800px;
+        margin: 0 auto;
+    }
+
+    .page-title {
+        color: white;
+        font-size: 2.5rem;
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+
+    .form-card {
+        background: white;
+        border-radius: 15px;
+        padding: 3rem;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+
+    .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+    }
+
+    .form-group-full {
+        grid-column: 1 / -1;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+        color: #1e293b;
+    }
+
+    .form-group select,
+    .form-group input {
+        width: 100%;
+        padding: 0.9rem;
+        border: 2px solid #e2e8f0;
+        border-radius: 10px;
+        font-size: 1rem;
+        transition: all 0.3s;
+    }
+
+    .form-group select:focus,
+    .form-group input:focus {
+        outline: none;
+        border-color: #6366f1;
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    }
+
+    .form-actions {
+        display: flex;
+        gap: 1rem;
+        margin-top: 2rem;
+    }
+
+    .btn-submit {
+        flex: 1;
+        padding: 1.2rem;
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+
+    .btn-submit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-cancel {
+        flex: 1;
+        padding: 1.2rem;
+        background: #64748b;
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+        text-align: center;
+        transition: all 0.3s;
+    }
+
+    .btn-cancel:hover {
+        background: #475569;
+        transform: translateY(-2px);
+    }
+
+    .help-text {
+        color: #64748b;
+        font-size: 0.9rem;
+        margin-top: 0.3rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <h1 class="page-title">➕ Добавить товар</h1>
+
+    <div class="form-card">
+        <form method="post">
+            {% csrf_token %}
+            
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="game">Игра *</label>
+                    <select name="game" id="game" required>
+                        <option value="">Выберите игру</option>
+                        {% for game in games %}
+                        <option value="{{ game.id_game }}">{{ game.name_game }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="platform">Платформа *</label>
+                    <select name="platform" id="platform" required>
+                        <option value="">Выберите платформу</option>
+                        {% for platform in platforms %}
+                        <option value="{{ platform.id_platform }}">{{ platform.name_platform }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group form-group-full">
+                    <label for="edition">Издание</label>
+                    <input type="text" name="edition" id="edition" placeholder="Например: Deluxe Edition">
+                    <div class="help-text">Необязательное поле</div>
+                </div>
+
+                <div class="form-group form-group-full">
+                    <label for="image_url">Ссылка на изображение</label>
+                    <input type="url" name="image_url" id="image_url" placeholder="https://example.com/image.jpg">
+                    <div class="help-text">Необязательное поле. Вставьте ссылку на изображение товара</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="price">Цена (₽) *</label>
+                    <input type="number" name="price" id="price" step="0.01" min="0" required placeholder="0.00">
+                </div>
+
+                <div class="form-group">
+                    <label for="count">Количество *</label>
+                    <input type="number" name="count" id="count" min="0" required placeholder="0">
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn-submit">✓ Добавить товар</button>
+                <a href="{% url 'supplier_inventory' %}" class="btn-cancel">Отмена</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

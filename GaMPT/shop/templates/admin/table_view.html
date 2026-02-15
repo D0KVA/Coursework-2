@@ -1,0 +1,493 @@
+{% extends 'base.html' %}
+{% load admin_extras %}
+
+{% block title %}{{ table_metadata.display_name }} - GaMPT{% endblock %}
+
+{% block nav_links %}
+<li><a href="{% url 'admin_home' %}">🏠 Главная</a></li>
+<li><a href="{% url 'admin_all_tables' %}">🗄️ Все таблицы</a></li>
+<li><a href="{% url 'admin_table_view' table_metadata.name %}" style="color: var(--primary-light);">{{ table_metadata.icon }} {{ table_metadata.display_name }}</a></li>
+<li><a href="{% url 'user_profile' %}">👤 Профиль</a></li>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-header {
+        text-align: center;
+        margin-bottom: 3rem;
+    }
+
+    .page-title {
+        color: var(--dark-text-primary);
+        font-size: 2.5rem;
+        font-weight: 800;
+        margin-bottom: 0.5rem;
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .page-subtitle {
+        color: var(--dark-text-secondary);
+        font-size: 1.1rem;
+    }
+
+    .table-controls {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .controls-left {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+    }
+
+    .controls-right {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+    }
+
+    .btn-bulk-action {
+        background: linear-gradient(135deg, var(--danger), #b91c1c);
+        color: white;
+        padding: 0.8rem 1.5rem;
+        border: none;
+        border-radius: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: none;
+    }
+
+    .btn-bulk-action:hover {
+        background: linear-gradient(135deg, #f87171, var(--danger));
+        transform: translateY(-2px);
+    }
+
+    .btn-bulk-action.show {
+        display: inline-block;
+    }
+
+    .search-box {
+        padding: 0.8rem 1rem;
+        background: var(--dark-bg-secondary);
+        border: 2px solid var(--dark-border);
+        border-radius: 12px;
+        color: var(--dark-text-primary);
+        font-size: 1rem;
+        width: 300px;
+        transition: all 0.3s ease;
+    }
+
+    .search-box:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    }
+
+    .table-wrapper {
+        background: var(--dark-bg-card);
+        border: 1px solid var(--dark-border);
+        border-radius: 20px;
+        padding: 0;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        overflow: hidden;
+    }
+
+    .table-header {
+        background: var(--dark-bg-tertiary);
+        padding: 1.5rem 2rem;
+        border-bottom: 1px solid var(--dark-border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .table-title {
+        color: var(--dark-text-primary);
+        font-size: 1.3rem;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .record-count {
+        color: var(--dark-text-secondary);
+        font-size: 0.9rem;
+    }
+
+    .table-content {
+        overflow-x: auto;
+        overflow-y: auto;
+        max-height: 65vh;
+    }
+
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 0;
+    }
+
+    .data-table th {
+        background: var(--dark-bg-tertiary);
+        color: var(--dark-text-primary);
+        padding: 1rem 1.5rem;
+        text-align: left;
+        font-weight: 700;
+        border-bottom: 2px solid var(--dark-border);
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+
+    .data-table th:first-child {
+        width: 50px;
+        text-align: center;
+    }
+
+    .data-table td {
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid var(--dark-border-light);
+        color: var(--dark-text-secondary);
+        vertical-align: middle;
+    }
+
+    .data-table td:first-child {
+        text-align: center;
+    }
+
+    .data-table tr:hover {
+        background: rgba(99, 102, 241, 0.05);
+    }
+
+    .data-table tr:hover td {
+        color: var(--dark-text-primary);
+    }
+
+    .checkbox-cell {
+        text-align: center;
+    }
+
+    .record-checkbox {
+        width: 18px;
+        height: 18px;
+        accent-color: var(--primary);
+    }
+
+    .actions-cell {
+        white-space: nowrap;
+    }
+
+    .btn-action {
+        padding: 0.5rem 1rem;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+        transition: all 0.3s ease;
+        font-size: 0.85rem;
+        margin-right: 0.5rem;
+    }
+
+    .btn-edit {
+        background: linear-gradient(135deg, var(--info), var(--info-dark));
+        color: white;
+    }
+
+    .btn-edit:hover {
+        background: linear-gradient(135deg, #60a5fa, var(--info));
+        transform: translateY(-1px);
+    }
+
+    .btn-delete {
+        background: linear-gradient(135deg, var(--danger), var(--danger-dark));
+        color: white;
+    }
+
+    .btn-delete:hover {
+        background: linear-gradient(135deg, #f87171, var(--danger));
+        transform: translateY(-1px);
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        color: var(--dark-text-secondary);
+    }
+
+    .empty-icon {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+
+    .pagination {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 1rem;
+        margin-top: 2rem;
+        padding: 1rem;
+    }
+
+    .pagination-info {
+        color: var(--dark-text-secondary);
+        font-size: 0.9rem;
+    }
+
+    .pagination-links {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .pagination-links a, .pagination-current {
+        padding: 0.4rem 0.8rem;
+        border-radius: 8px;
+        font-size: 0.9rem;
+    }
+
+    .pagination-current {
+        background: var(--primary);
+        color: white;
+        font-weight: 600;
+    }
+
+    .btn-sm { padding: 0.4rem 0.8rem; font-size: 0.85rem; }
+    .records-label { color: var(--dark-text-secondary); font-size: 0.9rem; margin-left: 0.5rem; }
+
+    /* Адаптивность */
+    @media (max-width: 768px) {
+        .table-controls {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .controls-left,
+        .controls-right {
+            justify-content: center;
+        }
+
+        .search-box {
+            width: 100%;
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 0.8rem;
+            font-size: 0.9rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">{{ table_metadata.icon }} {{ table_metadata.display_name }}</h1>
+    <p class="page-subtitle">Управление записями таблицы</p>
+</div>
+
+<div class="table-controls">
+    <div class="controls-left">
+        {% if table_metadata.can_add %}
+        <a href="{% url 'admin_table_add' table_metadata.name %}" class="btn btn-success">
+            ➕ Добавить запись
+        </a>
+        {% endif %}
+        
+        {% if table_metadata.can_delete %}
+        <button type="button" class="btn-bulk-action" id="bulkDeleteBtn" onclick="bulkDelete()">
+            🗑️ Удалить выбранные
+        </button>
+        {% endif %}
+    </div>
+    
+    <div class="controls-right">
+        <input type="text" class="search-box" placeholder="Поиск по таблице..." id="searchBox">
+        <form method="get" id="perPageForm" style="display: inline;">
+            <input type="hidden" name="page" value="{{ page.number }}">
+            <select name="per_page" class="form-control" style="width: auto; padding: 0.5rem 0.8rem;" onchange="this.form.submit()">
+                <option value="25" {% if per_page == 25 %}selected{% endif %}>25</option>
+                <option value="50" {% if per_page == 50 %}selected{% endif %}>50</option>
+                <option value="100" {% if per_page == 100 %}selected{% endif %}>100</option>
+                <option value="200" {% if per_page == 200 %}selected{% endif %}>200</option>
+            </select>
+        </form>
+        <span class="records-label">записей на стр.</span>
+    </div>
+</div>
+
+<div class="table-wrapper">
+    <div class="table-header">
+        <h3 class="table-title">{{ table_metadata.display_name }}</h3>
+        <div class="record-count">
+            {% if total_count > 0 %}Записи {{ page.start_index }}–{{ page.end_index }} из {{ total_count }}{% else %}Нет записей{% endif %}
+        </div>
+    </div>
+    
+    <div class="table-content">
+        {% if records %}
+        <form id="bulkForm" method="post" action="{% url 'admin_table_bulk_delete' table_metadata.name %}">
+            {% csrf_token %}
+            <input type="hidden" name="page" value="{{ page.number }}">
+            <input type="hidden" name="per_page" value="{{ per_page }}">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        {% if table_metadata.can_delete %}
+                        <th>
+                            <input type="checkbox" id="selectAll" class="record-checkbox">
+                        </th>
+                        {% endif %}
+                        {% for field in table_metadata.fields %}
+                        <th>{{ field.display_name }}</th>
+                        {% endfor %}
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in records %}
+                    <tr>
+                        {% if table_metadata.can_delete %}
+                        <td class="checkbox-cell">
+                            <input type="checkbox" name="selected_records" value="{{ record.pk }}" class="record-checkbox">
+                        </td>
+                        {% endif %}
+                        {% for field in table_metadata.fields %}
+                        <td>
+                            {{ record|get_display_value:field.name }}
+                        </td>
+                        {% endfor %}
+                        <td class="actions-cell">
+                            {% if table_metadata.can_edit %}
+                            <a href="{% url 'admin_table_edit' table_metadata.name record.pk %}" class="btn-action btn-edit">
+                                ✏️ Изменить
+                            </a>
+                            {% endif %}
+                            {% if table_metadata.can_delete %}
+                            <form method="post" action="{% url 'admin_table_delete' table_metadata.name record.pk %}" style="display: inline;" onsubmit="return confirm('Удалить эту запись?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-action btn-delete">
+                                    🗑️ Удалить
+                                </button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </form>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">📭</div>
+            <h3>Нет записей</h3>
+            <p>В этой таблице пока нет данных.</p>
+            {% if table_metadata.can_add %}
+            <a href="{% url 'admin_table_add' table_metadata.name %}" class="btn btn-primary" style="margin-top: 1rem;">
+                ➕ Добавить первую запись
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if records and paginator.num_pages > 1 %}
+<nav class="pagination" aria-label="Навигация по страницам">
+    <div class="pagination-info">
+        Страница {{ page.number }} из {{ paginator.num_pages }} (всего {{ total_count }} записей)
+    </div>
+    <div class="pagination-links">
+        {% if page.has_previous %}
+        <a href="?page=1&amp;per_page={{ per_page }}" class="btn btn-secondary btn-sm">« Первая</a>
+        <a href="?page={{ page.previous_page_number }}&amp;per_page={{ per_page }}" class="btn btn-secondary btn-sm">‹ Назад</a>
+        {% endif %}
+        {% for p in paginator.page_range %}
+            {% if p == page.number %}
+            <span class="pagination-current">{{ p }}</span>
+            {% elif p > page.number|add:"-3" and p < page.number|add:"3" %}
+            <a href="?page={{ p }}&amp;per_page={{ per_page }}" class="btn btn-secondary btn-sm">{{ p }}</a>
+            {% endif %}
+        {% endfor %}
+        {% if page.has_next %}
+        <a href="?page={{ page.next_page_number }}&amp;per_page={{ per_page }}" class="btn btn-secondary btn-sm">Вперёд ›</a>
+        <a href="?page={{ paginator.num_pages }}&amp;per_page={{ per_page }}" class="btn btn-secondary btn-sm">Последняя »</a>
+        {% endif %}
+    </div>
+</nav>
+{% endif %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Обработка выбора всех записей
+    const selectAllCheckbox = document.getElementById('selectAll');
+    const recordCheckboxes = document.querySelectorAll('input[name="selected_records"]');
+    const bulkDeleteBtn = document.getElementById('bulkDeleteBtn');
+    
+    if (selectAllCheckbox) {
+        selectAllCheckbox.addEventListener('change', function() {
+            recordCheckboxes.forEach(checkbox => {
+                checkbox.checked = this.checked;
+            });
+            updateBulkActions();
+        });
+    }
+    
+    recordCheckboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', updateBulkActions);
+    });
+    
+    function updateBulkActions() {
+        const selectedCount = document.querySelectorAll('input[name="selected_records"]:checked').length;
+        if (bulkDeleteBtn) {
+            if (selectedCount > 0) {
+                bulkDeleteBtn.classList.add('show');
+                bulkDeleteBtn.textContent = `🗑️ Удалить выбранные (${selectedCount})`;
+            } else {
+                bulkDeleteBtn.classList.remove('show');
+            }
+        }
+    }
+    
+    // Поиск по таблице
+    const searchBox = document.getElementById('searchBox');
+    if (searchBox) {
+        searchBox.addEventListener('input', function() {
+            const searchTerm = this.value.toLowerCase();
+            const rows = document.querySelectorAll('.data-table tbody tr');
+            
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                if (text.includes(searchTerm)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        });
+    }
+});
+
+function bulkDelete() {
+    const selectedCount = document.querySelectorAll('input[name="selected_records"]:checked').length;
+    if (selectedCount === 0) {
+        alert('Выберите записи для удаления');
+        return;
+    }
+    
+    if (confirm(`Вы уверены, что хотите удалить ${selectedCount} записей? Это действие нельзя отменить.`)) {
+        document.getElementById('bulkForm').submit();
+    }
+}
+</script>
+{% endblock %}

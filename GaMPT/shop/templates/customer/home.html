@@ -1,0 +1,598 @@
+{% extends 'base.html' %}
+
+{% block title %}Главная - GaMPT{% endblock %}
+
+{% block nav_links %}
+<li><a href="{% url 'customer_home' %}" style="color: var(--primary-light);">🏠 Главная</a></li>
+<li><a href="{% url 'customer_catalog' %}">🎮 Каталог</a></li>
+<li><a href="{% url 'cart_view' %}">🛒 Корзина ({{ cart_count|default:0 }})</a></li>
+<li><a href="{% url 'customer_orders' %}">📦 Заказы</a></li>
+<li><a href="{% url 'user_profile' %}">👤 Профиль</a></li>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hero {
+        background: linear-gradient(135deg, rgba(99, 102, 241, 0.95), rgba(139, 92, 246, 0.95)),
+                    radial-gradient(circle at 20% 50%, rgba(120, 119, 198, 0.3), transparent 50%),
+                    radial-gradient(circle at 80% 20%, rgba(255, 255, 255, 0.1), transparent 50%),
+                    radial-gradient(circle at 40% 80%, rgba(139, 92, 246, 0.4), transparent 50%);
+        border-radius: 25px;
+        padding: 4rem 3rem;
+        color: white;
+        text-align: center;
+        margin-bottom: 4rem;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 20px 60px rgba(99, 102, 241, 0.3);
+    }
+
+    .hero::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="25" cy="25" r="1" fill="white" opacity="0.1"/><circle cx="75" cy="75" r="1" fill="white" opacity="0.1"/><circle cx="50" cy="10" r="0.5" fill="white" opacity="0.1"/><circle cx="10" cy="90" r="0.5" fill="white" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
+        pointer-events: none;
+    }
+
+    .hero-content {
+        position: relative;
+        z-index: 2;
+    }
+
+    .hero h1 {
+        font-size: 3.5rem;
+        margin-bottom: 1rem;
+        font-weight: 900;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        animation: fadeInUp 1s ease;
+    }
+
+    .hero p {
+        font-size: 1.4rem;
+        opacity: 0.95;
+        margin-bottom: 2rem;
+        animation: fadeInUp 1s ease 0.2s both;
+    }
+
+    .hero-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 2rem;
+        margin-top: 3rem;
+        animation: fadeInUp 1s ease 0.4s both;
+    }
+
+    .hero-stat {
+        text-align: center;
+        padding: 1.5rem;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 15px;
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .hero-stat-number {
+        font-size: 2.5rem;
+        font-weight: bold;
+        display: block;
+        margin-bottom: 0.5rem;
+    }
+
+    .hero-stat-label {
+        font-size: 0.9rem;
+        opacity: 0.9;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .quick-search {
+        background: var(--gradient-card);
+        border: 1px solid var(--dark-border);
+        border-radius: 20px;
+        padding: 2rem;
+        margin-bottom: 3rem;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+
+    .quick-search h3 {
+        color: var(--dark-text-primary);
+        margin-bottom: 1.5rem;
+        font-size: 1.5rem;
+        text-align: center;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+    }
+
+    .search-container {
+        position: relative;
+        max-width: 600px;
+        margin: 0 auto;
+    }
+
+    .search-input {
+        width: 100%;
+        padding: 1.2rem 3rem 1.2rem 1.5rem;
+        border: 2px solid var(--dark-border);
+        border-radius: 15px;
+        font-size: 1.1rem;
+        background: var(--dark-bg-secondary);
+        color: var(--dark-text-primary);
+        transition: all 0.3s ease;
+    }
+
+    .search-input:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        background: var(--dark-bg-tertiary);
+    }
+
+    .search-btn {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        color: white;
+        border: none;
+        padding: 0.8rem 1.2rem;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .search-btn:hover {
+        background: linear-gradient(135deg, var(--primary-light), var(--primary));
+        transform: translateY(-50%) scale(1.05);
+    }
+
+    .section {
+        margin-bottom: 4rem;
+    }
+
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+    }
+
+    .section-title {
+        font-size: 2.2rem;
+        margin: 0;
+        color: var(--dark-text-primary);
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .section-link {
+        color: var(--primary-light);
+        text-decoration: none;
+        font-weight: 600;
+        padding: 0.8rem 1.5rem;
+        border: 2px solid var(--primary-light);
+        border-radius: 12px;
+        transition: all 0.3s ease;
+    }
+
+    .section-link:hover {
+        background: var(--primary-light);
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .products-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 2rem;
+    }
+
+    .product-card {
+        background: var(--gradient-card);
+        border: 1px solid var(--dark-border);
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        transition: all 0.3s ease;
+        cursor: pointer;
+        position: relative;
+    }
+
+    .product-card:hover {
+        transform: translateY(-8px) scale(1.02);
+        box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+        border-color: var(--primary);
+    }
+
+    .product-image {
+        height: 220px;
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 4rem;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .product-image::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(45deg, transparent 30%, rgba(255,255,255,0.1) 50%, transparent 70%);
+        animation: shimmer 3s infinite;
+    }
+
+    @keyframes shimmer {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(100%); }
+    }
+
+    .product-badge {
+        position: absolute;
+        top: 15px;
+        right: 15px;
+        background: rgba(255,255,255,0.95);
+        color: var(--primary);
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+
+    .product-info {
+        padding: 2rem;
+    }
+
+    .product-title {
+        font-size: 1.3rem;
+        font-weight: bold;
+        margin-bottom: 0.8rem;
+        color: var(--dark-text-primary);
+        min-height: 2.6rem;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .product-platform {
+        color: var(--dark-text-secondary);
+        font-size: 0.95rem;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+    }
+
+    .product-edition {
+        color: var(--primary-light);
+        font-size: 0.9rem;
+        margin-bottom: 1rem;
+        font-weight: 600;
+    }
+
+    .product-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 1rem;
+        border-top: 1px solid var(--dark-border);
+    }
+
+    .product-price {
+        font-size: 1.6rem;
+        font-weight: bold;
+        color: var(--success);
+    }
+
+    .product-stock {
+        font-size: 0.85rem;
+        color: var(--success);
+        font-weight: 600;
+        background: rgba(16, 185, 129, 0.1);
+        padding: 0.3rem 0.8rem;
+        border-radius: 12px;
+    }
+
+    .categories-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 3rem;
+    }
+
+    .category-card {
+        background: var(--gradient-card);
+        border: 1px solid var(--dark-border);
+        border-radius: 15px;
+        padding: 2rem;
+        text-align: center;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        text-decoration: none;
+        color: inherit;
+    }
+
+    .category-card:hover {
+        transform: translateY(-5px);
+        border-color: var(--primary);
+        box-shadow: 0 10px 30px rgba(99, 102, 241, 0.2);
+        color: inherit;
+    }
+
+    .category-icon {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        display: block;
+    }
+
+    .category-name {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: var(--dark-text-primary);
+        margin-bottom: 0.5rem;
+    }
+
+    .category-count {
+        font-size: 0.9rem;
+        color: var(--dark-text-secondary);
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        color: var(--dark-text-secondary);
+        grid-column: 1/-1;
+    }
+
+    .empty-state h3 {
+        font-size: 2rem;
+        margin-bottom: 1rem;
+        color: var(--dark-text-primary);
+    }
+
+    .empty-state p {
+        margin-bottom: 2rem;
+        font-size: 1.1rem;
+    }
+
+    /* Адаптивность */
+    @media (max-width: 768px) {
+        .hero {
+            padding: 3rem 2rem;
+        }
+        
+        .hero h1 {
+            font-size: 2.5rem;
+        }
+        
+        .hero p {
+            font-size: 1.2rem;
+        }
+        
+        .hero-stats {
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+        
+        .section-header {
+            flex-direction: column;
+            gap: 1rem;
+            align-items: stretch;
+        }
+        
+        .products-grid {
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+        
+        .categories-grid {
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hero">
+    <div class="hero-content">
+        <h1>🎮 Добро пожаловать в GaMPT!</h1>
+        <p>Откройте мир невероятных игр и приключений</p>
+        
+        <div class="hero-stats">
+            <div class="hero-stat">
+                <span class="hero-stat-number">{{ total_games|default:"500+" }}</span>
+                <span class="hero-stat-label">Игр в каталоге</span>
+            </div>
+            <div class="hero-stat">
+                <span class="hero-stat-number">{{ total_platforms|default:"10+" }}</span>
+                <span class="hero-stat-label">Платформ</span>
+            </div>
+            <div class="hero-stat">
+                <span class="hero-stat-number">{{ total_genres|default:"20+" }}</span>
+                <span class="hero-stat-label">Жанров</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="quick-search">
+    <h3>🔍 Быстрый поиск игр</h3>
+    <div class="search-container">
+        <form method="get" action="{% url 'customer_catalog' %}">
+            <input type="text" name="search" class="search-input" placeholder="Введите название игры..." id="searchBox">
+            <button type="submit" class="search-btn">Найти</button>
+        </form>
+    </div>
+</div>
+
+<div class="section">
+    <div class="section-header">
+        <h2 class="section-title">🎭 Популярные жанры</h2>
+        <a href="{% url 'customer_catalog' %}" class="section-link">Все жанры →</a>
+    </div>
+    
+    <div class="categories-grid">
+        {% for genre in popular_genres %}
+        <a href="{% url 'customer_catalog' %}?genre={{ genre.id_genre }}" class="category-card">
+            <span class="category-icon">
+                {% if genre.name_genre == 'Экшен' %}⚔️
+                {% elif genre.name_genre == 'РПГ' %}🧙‍♂️
+                {% elif genre.name_genre == 'Стратегия' %}🏰
+                {% elif genre.name_genre == 'Спорт' %}⚽
+                {% elif genre.name_genre == 'Гонки' %}🏎️
+                {% elif genre.name_genre == 'Приключения' %}🗺️
+                {% elif genre.name_genre == 'Симулятор' %}🎯
+                {% elif genre.name_genre == 'Головоломка' %}🧩
+                {% else %}🎮
+                {% endif %}
+            </span>
+            <div class="category-name">{{ genre.name_genre }}</div>
+            <div class="category-count">{{ genre.game_count|default:"Много" }} игр</div>
+        </a>
+        {% empty %}
+        <div class="empty-state">
+            <h3>Жанры загружаются...</h3>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="section">
+    <div class="section-header">
+        <h2 class="section-title">🔥 Популярные игры</h2>
+        <a href="{% url 'customer_catalog' %}" class="section-link">Весь каталог →</a>
+    </div>
+
+    <div class="products-grid">
+        {% for product in products %}
+        <a href="{% url 'product_detail' product.id_product %}" style="text-decoration: none; color: inherit;">
+        <div class="product-card">
+            <div class="product-image">
+                {% if product.get_image_url %}
+                    <img src="{{ product.get_image_url }}" alt="{{ product.game.name_game }}" style="width: 100%; height: 220px; object-fit: cover;">
+                {% else %}
+                    🎮
+                {% endif %}
+                <div class="product-badge">{{ product.platform.name_platform }}</div>
+            </div>
+            <div class="product-info">
+                <div class="product-title">{{ product.game.name_game }}</div>
+                <div class="product-platform">📱 {{ product.platform.name_platform }}</div>
+                {% if product.edition_product %}
+                <div class="product-edition">✨ {{ product.edition_product }}</div>
+                {% endif %}
+                <div class="product-footer">
+                    <div class="product-price">{{ product.price_product }} ₽</div>
+                    <div class="product-stock">✓ {{ product.count_product }} шт.</div>
+                </div>
+            </div>
+        </div>
+        </a>
+        {% empty %}
+        <div class="empty-state">
+            <h3>🎮 Игры загружаются...</h3>
+            <p>Скоро здесь появятся лучшие игры!</p>
+            <a href="{% url 'customer_catalog' %}" class="btn btn-primary">Перейти в каталог</a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+// Автофокус на поле поиска при нажатии Ctrl+S
+document.addEventListener('keydown', function(e) {
+    if (e.ctrlKey && e.key === 's') {
+        e.preventDefault();
+        const searchBox = document.getElementById('searchBox');
+        if (searchBox) {
+            searchBox.focus();
+            searchBox.select();
+        }
+    }
+});
+
+// Анимация появления карточек при скролле
+const observerOptions = {
+    threshold: 0.1,
+    rootMargin: '0px 0px -50px 0px'
+};
+
+const observer = new IntersectionObserver(function(entries) {
+    entries.forEach(entry => {
+        if (entry.isIntersecting) {
+            entry.target.style.animation = 'fadeInUp 0.6s ease forwards';
+        }
+    });
+}, observerOptions);
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Наблюдаем за карточками товаров и категорий
+    const cards = document.querySelectorAll('.product-card, .category-card');
+    cards.forEach((card, index) => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(30px)';
+        card.style.animationDelay = `${index * 0.1}s`;
+        observer.observe(card);
+    });
+    
+    // Добавляем эффект печатания для заголовка
+    const heroTitle = document.querySelector('.hero h1');
+    if (heroTitle) {
+        const text = heroTitle.textContent;
+        heroTitle.textContent = '';
+        let i = 0;
+        
+        function typeWriter() {
+            if (i < text.length) {
+                heroTitle.textContent += text.charAt(i);
+                i++;
+                setTimeout(typeWriter, 100);
+            }
+        }
+        
+        setTimeout(typeWriter, 500);
+    }
+});
+
+// Добавляем интерактивность к карточкам
+document.addEventListener('DOMContentLoaded', function() {
+    const productCards = document.querySelectorAll('.product-card');
+    
+    productCards.forEach(card => {
+        card.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-8px) scale(1.02)';
+        });
+        
+        card.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0) scale(1)';
+        });
+    });
+});
+</script>
+{% endblock %}

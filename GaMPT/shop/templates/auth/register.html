@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Регистрация - GaMPT</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-light: #818cf8;
+            --dark-bg-primary: #0f172a;
+            --dark-bg-secondary: #1e293b;
+            --dark-bg-tertiary: #334155;
+            --dark-border: #475569;
+            --dark-text-primary: #f1f5f9;
+            --dark-text-secondary: #cbd5e1;
+            --dark-text-muted: #64748b;
+            --gradient-card: linear-gradient(135deg, #1e293b, #334155);
+            --danger: #ef4444;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--dark-bg-primary);
+            color: var(--dark-text-primary);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+        .auth-container {
+            background: var(--gradient-card);
+            border: 1px solid var(--dark-border);
+            border-radius: 20px;
+            overflow: hidden;
+            max-width: 460px;
+            width: 100%;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.4);
+        }
+        .auth-header {
+            padding: 2rem 2rem;
+            text-align: center;
+            border-bottom: 1px solid var(--dark-border);
+        }
+        .auth-header h1 { font-size: 1.6rem; margin-bottom: 0.4rem; color: var(--dark-text-primary); }
+        .auth-header p { color: var(--dark-text-secondary); font-size: 0.9rem; }
+        .auth-body {
+            padding: 1.75rem 2rem;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+        .form-group { margin-bottom: 1rem; }
+        .form-group label {
+            display: block;
+            margin-bottom: 0.4rem;
+            font-weight: 600;
+            color: var(--dark-text-secondary);
+            font-size: 0.9rem;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: var(--dark-bg-primary);
+            border: 1px solid var(--dark-border);
+            border-radius: 10px;
+            font-size: 1rem;
+            color: var(--dark-text-primary);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .form-group input::placeholder { color: var(--dark-text-muted); }
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25);
+        }
+        .form-group small {
+            color: var(--dark-text-muted);
+            font-size: 0.8rem;
+            display: block;
+            margin-top: 0.35rem;
+        }
+        .btn {
+            width: 100%;
+            padding: 1rem;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 0.5rem;
+            background: var(--primary);
+            color: white;
+            transition: opacity 0.2s, transform 0.2s;
+        }
+        .btn:hover {
+            opacity: 0.95;
+            transform: translateY(-1px);
+        }
+        .auth-footer {
+            text-align: center;
+            margin-top: 1.25rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid var(--dark-border);
+            color: var(--dark-text-secondary);
+            font-size: 0.9rem;
+        }
+        .auth-footer a {
+            color: var(--primary-light);
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .auth-footer a:hover { text-decoration: underline; }
+        .alert {
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 1.25rem;
+            background: rgba(239, 68, 68, 0.15);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.4);
+        }
+        .alert-success { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.4); }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-header">
+            <h1>🎮 Регистрация</h1>
+            <p>Создайте аккаунт в GaMPT</p>
+        </div>
+        <div class="auth-body">
+            {% if messages %}
+                {% for message in messages %}
+                <div class="alert {% if message.tags == 'success' %}alert-success{% endif %}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+
+            <form method="post">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label for="id_first_name_user">Имя</label>
+                    {{ form.first_name_user }}
+                </div>
+                <div class="form-group">
+                    <label for="id_last_name_user">Фамилия</label>
+                    {{ form.last_name_user }}
+                </div>
+                <div class="form-group">
+                    <label for="id_middle_name_user">Отчество (необязательно)</label>
+                    {{ form.middle_name_user }}
+                </div>
+                <div class="form-group">
+                    <label for="id_email_user">Email</label>
+                    {{ form.email_user }}
+                </div>
+                <div class="form-group">
+                    <label for="id_phone_user">Телефон</label>
+                    {{ form.phone_user }}
+                    <small>11 цифр, например: 79991234567</small>
+                </div>
+                <div class="form-group">
+                    <label for="id_password_user">Пароль</label>
+                    {{ form.password_user }}
+                    <small>Минимум 6 символов</small>
+                </div>
+                <div class="form-group">
+                    <label for="id_password2">Повторите пароль</label>
+                    {{ form.password2 }}
+                    <small>Введите пароль ещё раз</small>
+                </div>
+                <button type="submit" class="btn">Зарегистрироваться</button>
+            </form>
+
+            <div class="auth-footer">
+                Уже есть аккаунт? <a href="{% url 'login' %}">Войти</a>
+            </div>
+        </div>
+    </div>
+    <script>
+        document.querySelector('form').addEventListener('submit', function(e) {
+            var password = document.getElementById('id_password_user').value;
+            var password2 = document.getElementById('id_password2').value;
+            var phone = document.getElementById('id_phone_user').value;
+            if (password !== password2) { e.preventDefault(); alert('Пароли не совпадают.'); return false; }
+            if (password.length < 6) { e.preventDefault(); alert('Пароль должен быть не менее 6 символов.'); return false; }
+            if (phone.length !== 11 || !/^\d+$/.test(phone)) { e.preventDefault(); alert('Телефон: 11 цифр (например 79991234567).'); return false; }
+            return true;
+        });
+    </script>
+</body>
+</html>

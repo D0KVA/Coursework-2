@@ -1,0 +1,182 @@
+{% extends 'base.html' %}
+
+{% block title %}Обратная связь - GaMPT{% endblock %}
+
+{% block nav_links %}
+{% if user %}
+    {% if user.role.name_role == 'админ' %}
+        <li><a href="{% url 'admin_home' %}">🏠 Главная</a></li>
+        <li><a href="{% url 'admin_all_tables' %}">🗄️ Все таблицы</a></li>
+    {% elif user.role.name_role == 'директор' %}
+        <li><a href="{% url 'director_home' %}">🏠 Главная</a></li>
+    {% elif user.role.name_role == 'поставщик' %}
+        <li><a href="{% url 'supplier_home' %}">🏠 Главная</a></li>
+    {% else %}
+        <li><a href="{% url 'customer_home' %}">🏠 Главная</a></li>
+        <li><a href="{% url 'customer_catalog' %}">🎮 Каталог</a></li>
+        <li><a href="{% url 'cart_view' %}">🛒 Корзина</a></li>
+    {% endif %}
+    <li><a href="{% url 'user_profile' %}">👤 Профиль</a></li>
+{% endif %}
+<li><a href="{% url 'faq' %}">❓ FAQ</a></li>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .feedback-page {
+        max-width: 640px;
+        margin: 0 auto;
+    }
+    .page-header {
+        text-align: center;
+        margin-bottom: 3rem;
+    }
+    .page-title {
+        color: var(--dark-text-primary);
+        font-size: 2.5rem;
+        font-weight: 800;
+        margin-bottom: 0.5rem;
+    }
+    .page-subtitle {
+        color: var(--dark-text-secondary);
+        font-size: 1.1rem;
+    }
+    .feedback-card {
+        background: var(--gradient-card);
+        border: 1px solid var(--dark-border);
+        border-radius: 24px;
+        padding: 2.5rem;
+        box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+    }
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+    .form-group label {
+        display: block;
+        color: var(--dark-text-primary);
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        font-size: 0.95rem;
+    }
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        width: 100%;
+        padding: 1rem 1.25rem;
+        background: var(--dark-bg-secondary);
+        border: 2px solid var(--dark-border);
+        border-radius: 12px;
+        color: var(--dark-text-primary);
+        font-size: 1rem;
+        transition: border-color 0.2s;
+    }
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+    }
+    .form-group textarea {
+        min-height: 160px;
+        resize: vertical;
+    }
+    .btn-submit {
+        width: 100%;
+        padding: 1.25rem;
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        color: white;
+        border: none;
+        border-radius: 14px;
+        font-size: 1.1rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .btn-submit:hover {
+        filter: brightness(1.08);
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(99, 102, 241, 0.35);
+    }
+    .success-block {
+        text-align: center;
+        padding: 3rem 2rem;
+        background: rgba(16, 185, 129, 0.1);
+        border: 1px solid var(--success);
+        border-radius: 20px;
+        margin-bottom: 2rem;
+    }
+    .success-block h3 {
+        color: var(--success);
+        font-size: 1.5rem;
+        margin-bottom: 0.5rem;
+    }
+    .success-block p {
+        color: var(--dark-text-secondary);
+    }
+    .contact-extra {
+        margin-top: 2rem;
+        padding-top: 2rem;
+        border-top: 1px solid var(--dark-border);
+        text-align: center;
+        color: var(--dark-text-secondary);
+        font-size: 0.95rem;
+    }
+    .contact-extra a {
+        color: var(--primary-light);
+        text-decoration: none;
+        font-weight: 600;
+    }
+    .contact-extra a:hover { text-decoration: underline; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="feedback-page">
+    <div class="page-header">
+        <h1 class="page-title">💬 Обратная связь</h1>
+        <p class="page-subtitle">Напишите нам — мы ответим в ближайшее время</p>
+    </div>
+
+    <div class="feedback-card">
+        {% if sent %}
+        <div class="success-block">
+            <h3>✅ Сообщение отправлено</h3>
+            <p>Спасибо за обращение. Мы свяжемся с вами в ближайшее время.</p>
+        </div>
+        <p style="text-align: center;"><a href="{% url 'feedback' %}" class="btn-submit" style="display: inline-block; width: auto; padding: 0.75rem 2rem;">Отправить ещё</a></p>
+        {% else %}
+        <form method="post" action="{% url 'feedback' %}">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="name">Ваше имя *</label>
+                <input type="text" id="name" name="name" required placeholder="Иван Иванов" value="{% if user %}{{ user.first_name_user }} {{ user.last_name_user }}{% endif %}">
+            </div>
+            <div class="form-group">
+                <label for="email">Email *</label>
+                <input type="email" id="email" name="email" required placeholder="email@example.com" value="{% if user %}{{ user.email_user }}{% endif %}">
+            </div>
+            <div class="form-group">
+                <label for="subject">Тема</label>
+                <select id="subject" name="subject">
+                    <option value="general">Общий вопрос</option>
+                    <option value="order">Вопрос по заказу</option>
+                    <option value="payment">Оплата и доставка</option>
+                    <option value="tech">Техническая поддержка</option>
+                    <option value="other">Другое</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="message">Сообщение *</label>
+                <textarea id="message" name="message" required placeholder="Опишите ваш вопрос или предложение..."></textarea>
+            </div>
+            <button type="submit" class="btn-submit">Отправить сообщение</button>
+        </form>
+        {% endif %}
+
+        <div class="contact-extra">
+            <p>Или свяжитесь с нами: <a href="tel:+78001234567">+7 (800) 123-45-67</a> · <a href="mailto:support@gampt.ru">support@gampt.ru</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}

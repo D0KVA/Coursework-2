@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+
+{% block title %}Панель директора - GaMPT{% endblock %}
+
+{% block nav_links %}
+<li><a href="{% url 'director_home' %}">Главная</a></li>
+<li><a href="{% url 'director_reports' %}">Отчеты</a></li>
+<li><a href="{% url 'director_analytics' %}">Аналитика</a></li>
+<li><a href="{% url 'director_suppliers' %}">Поставщики</a></li>
+<li><a href="{% url 'director_external_api' %}">Внешний API</a></li>
+<li><a href="{% url 'user_profile' %}">Профиль</a></li>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-header { color: var(--dark-text-primary); text-align: center; margin-bottom: 2rem; }
+    .page-header h1 { font-size: 2.5rem; margin-bottom: 0.5rem; }
+    .page-header p { color: var(--dark-text-secondary); }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 2rem;
+        margin-bottom: 3rem;
+    }
+    .stat-card {
+        background: var(--gradient-card);
+        border: 1px solid var(--dark-border);
+        border-radius: 15px;
+        padding: 2.5rem;
+        text-align: center;
+        transition: transform 0.3s;
+    }
+    .stat-card:hover { transform: translateY(-5px); }
+    .stat-icon { font-size: 3.5rem; margin-bottom: 1rem; }
+    .stat-value { font-size: 3rem; font-weight: bold; color: var(--primary-light); margin-bottom: 0.5rem; }
+    .stat-label { color: var(--dark-text-secondary); font-size: 1.2rem; }
+
+    .top-products {
+        background: var(--gradient-card);
+        border: 1px solid var(--dark-border);
+        border-radius: 15px;
+        padding: 2rem;
+    }
+    .top-products h2 { margin-bottom: 1.5rem; color: var(--dark-text-primary); }
+    .product-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem;
+        border-bottom: 1px solid var(--dark-border);
+    }
+    .product-item:last-child { border-bottom: none; }
+    .product-name { font-weight: 600; color: var(--dark-text-primary); }
+    .product-sales {
+        background: rgba(59, 130, 246, 0.3);
+        color: var(--info);
+        padding: 0.4rem 0.8rem;
+        border-radius: 15px;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+    .top-products .empty-msg { color: var(--dark-text-muted); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>📊 Панель директора</h1>
+    <p>Аналитика и отчетность за последние 30 дней</p>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon">💰</div>
+        <div class="stat-value">{{ total_revenue|floatformat:0 }} ₽</div>
+        <div class="stat-label">Общая выручка</div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon">📦</div>
+        <div class="stat-value">{{ orders_count }}</div>
+        <div class="stat-label">Заказов</div>
+    </div>
+</div>
+
+<div class="top-products">
+    <h2>🏆 Топ-5 продаж</h2>
+    
+    {% if top_products %}
+        {% for product in top_products %}
+        <div class="product-item">
+            <div class="product-name">{{ product.game.name_game }} ({{ product.platform.name_platform }})</div>
+            <div class="product-sales">{{ product.sales }} продаж</div>
+        </div>
+        {% endfor %}
+    {% else %}
+    <p class="empty-msg" style="text-align: center; padding: 2rem;">Данных пока нет</p>
+    {% endif %}
+</div>
+
+<div class="top-products" style="margin-top: 2rem;">
+    <h2>📊 График продаж</h2>
+    <canvas id="salesChart" style="max-height: 400px;"></canvas>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const ctx = document.getElementById('salesChart').getContext('2d');
+const chart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: [
+            {% for product in top_products %}
+            '{{ product.game.name_game|truncatechars:20 }}'{% if not forloop.last %},{% endif %}
+            {% endfor %}
+        ],
+        datasets: [{
+            label: 'Продажи',
+            data: [
+                {% for product in top_products %}
+                {{ product.sales }}{% if not forloop.last %},{% endif %}
+                {% endfor %}
+            ],
+            backgroundColor: 'rgba(99, 102, 241, 0.8)',
+            borderColor: 'rgba(99, 102, 241, 1)',
+            borderWidth: 2
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+            legend: {
+                display: false
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    stepSize: 1
+                }
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}Внешнее API - GaMPT{% endblock %}
+{% block nav_links %}
+<li><a href="{% url 'director_home' %}">Главная</a></li>
+<li><a href="{% url 'director_reports' %}">Отчеты</a></li>
+<li><a href="{% url 'director_analytics' %}">Аналитика</a></li>
+<li><a href="{% url 'director_suppliers' %}">Поставщики</a></li>
+<li><a href="{% url 'director_external_api' %}" style="color: var(--primary-light);">Внешний API</a></li>
+<li><a href="{% url 'user_profile' %}">Профиль</a></li>
+{% endblock %}
+{% block content %}
+<div style="text-align: center; color: white; margin-bottom: 2rem;">
+    <h1>🌐 Подключение к внешнему API</h1>
+    <p>Курсы валют (ЦБ РФ / открытый API) для конвертации цен</p>
+</div>
+<div style="max-width: 500px; margin: 0 auto; background: var(--gradient-card); border: 1px solid var(--dark-border); border-radius: 15px; padding: 2rem;">
+    {% if error and not fallback %}
+    <p style="color: var(--danger);">Ошибка запроса: {{ error }}</p>
+    <p style="color: var(--dark-text-secondary); font-size: 0.9rem;">Проверьте подключение к интернету или повторите позже.</p>
+    {% else %}
+    {% if fallback %}
+    <p style="color: var(--warning); margin-bottom: 1rem; font-size: 0.9rem;">⚠️ {{ error }}</p>
+    {% endif %}
+    {% if rates %}
+    <p style="color: var(--dark-text-secondary); margin-bottom: 1rem;">Дата: {{ rates.date|default:"—" }}</p>
+    <p><strong style="color: var(--dark-text-primary);">1 RUB = {{ rates.USD|default:0|floatformat:4 }} USD</strong></p>
+    <p><strong style="color: var(--dark-text-primary);">1 RUB = {{ rates.EUR|default:0|floatformat:4 }} EUR</strong></p>
+    <p style="font-size: 0.85rem; color: var(--dark-text-muted); margin-top: 1rem;">{% if fallback %}Примерные курсы.{% elif source %}Источник: {{ source }}{% else %}Курсы валют{% endif %}</p>
+    {% endif %}
+    {% if not rates %}
+    <p style="color: var(--dark-text-secondary);">Нет данных</p>
+    {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

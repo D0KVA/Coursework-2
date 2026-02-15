@@ -1,0 +1,556 @@
+{% extends 'base.html' %}
+
+{% block title %}Импорт данных - GaMPT{% endblock %}
+
+{% block nav_links %}
+<li><a href="{% url 'admin_home' %}">🏠 Главная</a></li>
+<li><a href="{% url 'admin_all_tables' %}">🗄️ Все таблицы</a></li>
+<li><a href="{% url 'admin_users' %}">👥 Пользователи</a></li>
+<li><a href="{% url 'admin_products' %}">🎮 Товары</a></li>
+<li><a href="{% url 'admin_import_data' %}" style="color: var(--primary-light);">📥 Импорт</a></li>
+<li><a href="{% url 'admin_backup' %}">💾 Бэкап</a></li>
+<li><a href="{% url 'user_profile' %}">👤 Профиль</a></li>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-header {
+        text-align: center;
+        margin-bottom: 3rem;
+    }
+
+    .page-title {
+        color: var(--dark-text-primary);
+        font-size: 2.8rem;
+        font-weight: 800;
+        margin-bottom: 0.5rem;
+        background: linear-gradient(135deg, var(--success), var(--success-dark));
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .page-subtitle {
+        color: var(--dark-text-secondary);
+        font-size: 1.1rem;
+    }
+
+    .import-container {
+        max-width: 1000px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+    }
+
+    .import-form {
+        background: var(--gradient-card);
+        border: 1px solid var(--dark-border);
+        border-radius: 20px;
+        padding: 2.5rem;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+
+    .import-form h3 {
+        color: var(--dark-text-primary);
+        margin-bottom: 2rem;
+        font-size: 1.5rem;
+        text-align: center;
+    }
+
+    .form-group {
+        margin-bottom: 2rem;
+    }
+
+    .form-label {
+        display: block;
+        color: var(--dark-text-primary);
+        font-weight: 700;
+        margin-bottom: 0.8rem;
+        font-size: 1rem;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 1rem 1.2rem;
+        background: var(--dark-bg-secondary);
+        border: 2px solid var(--dark-border);
+        border-radius: 12px;
+        color: var(--dark-text-primary);
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        font-family: inherit;
+    }
+
+    .form-control:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        background: var(--dark-bg-tertiary);
+    }
+
+    .file-input-wrapper {
+        position: relative;
+        overflow: hidden;
+        display: inline-block;
+        width: 100%;
+    }
+
+    .file-input {
+        position: absolute;
+        left: -9999px;
+    }
+
+    .file-input-label {
+        display: block;
+        padding: 1rem 1.2rem;
+        background: var(--dark-bg-secondary);
+        border: 2px dashed var(--dark-border);
+        border-radius: 12px;
+        color: var(--dark-text-secondary);
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .file-input-label:hover {
+        border-color: var(--primary);
+        background: var(--dark-bg-tertiary);
+        color: var(--dark-text-primary);
+    }
+
+    .file-input-label.has-file {
+        border-color: var(--success);
+        background: rgba(16, 185, 129, 0.1);
+        color: var(--success);
+    }
+
+    .btn-import {
+        background: linear-gradient(135deg, var(--success), var(--success-dark));
+        color: white;
+        padding: 1rem 2rem;
+        border: none;
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        width: 100%;
+        box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-import:hover {
+        background: linear-gradient(135deg, #34d399, var(--success));
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(16, 185, 129, 0.4);
+    }
+
+    .btn-import:disabled {
+        background: var(--dark-bg-tertiary);
+        color: var(--dark-text-muted);
+        cursor: not-allowed;
+        transform: none;
+        box-shadow: none;
+    }
+
+    .examples-section {
+        background: var(--gradient-card);
+        border: 1px solid var(--dark-border);
+        border-radius: 20px;
+        padding: 2.5rem;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+
+    .examples-section h3 {
+        color: var(--dark-text-primary);
+        margin-bottom: 2rem;
+        font-size: 1.5rem;
+        text-align: center;
+    }
+
+    .example-tabs {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+
+    .tab-btn {
+        padding: 0.8rem 1.5rem;
+        background: var(--dark-bg-secondary);
+        border: 2px solid var(--dark-border);
+        border-radius: 12px;
+        color: var(--dark-text-secondary);
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-weight: 600;
+        flex: 1;
+        text-align: center;
+    }
+
+    .tab-btn.active {
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        border-color: var(--primary);
+        color: white;
+    }
+
+    .tab-content {
+        display: none;
+    }
+
+    .tab-content.active {
+        display: block;
+    }
+
+    .example-table {
+        width: 100%;
+        border-collapse: collapse;
+        background: var(--dark-bg-secondary);
+        border-radius: 12px;
+        overflow: hidden;
+        margin-bottom: 1.5rem;
+    }
+
+    .example-table th {
+        background: var(--dark-bg-tertiary);
+        padding: 0.8rem;
+        text-align: left;
+        font-weight: 700;
+        color: var(--dark-text-primary);
+        border-bottom: 1px solid var(--dark-border);
+        font-size: 0.9rem;
+    }
+
+    .example-table td {
+        padding: 0.8rem;
+        border-bottom: 1px solid var(--dark-border-light);
+        color: var(--dark-text-secondary);
+        font-size: 0.9rem;
+    }
+
+    .requirements-list {
+        background: var(--dark-bg-secondary);
+        border: 1px solid var(--dark-border);
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-top: 1rem;
+    }
+
+    .requirements-list h4 {
+        color: var(--dark-text-primary);
+        margin-bottom: 1rem;
+        font-size: 1.1rem;
+    }
+
+    .requirements-list ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .requirements-list li {
+        color: var(--dark-text-secondary);
+        margin-bottom: 0.5rem;
+        padding-left: 1.5rem;
+        position: relative;
+    }
+
+    .requirements-list li::before {
+        content: '✓';
+        position: absolute;
+        left: 0;
+        color: var(--success);
+        font-weight: bold;
+    }
+
+    .info-box {
+        background: rgba(59, 130, 246, 0.1);
+        border: 1px solid var(--info);
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-top: 2rem;
+    }
+
+    .info-box h4 {
+        color: var(--info);
+        margin-bottom: 1rem;
+        font-size: 1.1rem;
+    }
+
+    .info-box p {
+        color: var(--dark-text-secondary);
+        margin: 0;
+        line-height: 1.6;
+    }
+
+    /* Адаптивность */
+    @media (max-width: 768px) {
+        .import-container {
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+
+        .example-tabs {
+            flex-direction: column;
+        }
+
+        .example-table th,
+        .example-table td {
+            padding: 0.6rem;
+            font-size: 0.8rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">📥 Импорт данных</h1>
+    <p class="page-subtitle">Массовая загрузка данных из CSV файлов</p>
+</div>
+
+<div class="import-container">
+    <div class="import-form">
+        <h3>🚀 Загрузка файла</h3>
+        
+        <form method="post" enctype="multipart/form-data" id="importForm">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label for="data_type" class="form-label">Тип данных</label>
+                <select name="data_type" id="data_type" class="form-control" required>
+                    <option value="">-- Выберите тип данных --</option>
+                    <option value="products">🎮 Товары</option>
+                    <option value="roles">👤 Роли</option>
+                    <option value="genres">📚 Жанры</option>
+                    <option value="publishers">🏢 Издатели</option>
+                    <option value="statuses">📋 Статусы заказов</option>
+                    <option value="payment_methods">💳 Способы оплаты</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">CSV файл</label>
+                <div class="file-input-wrapper">
+                    <input type="file" name="csv_file" id="csv_file" class="file-input" accept=".csv" required>
+                    <label for="csv_file" class="file-input-label" id="fileLabel">
+                        📁 Выберите CSV файл или перетащите сюда
+                        <br><small>Максимальный размер: 10MB</small>
+                    </label>
+                </div>
+            </div>
+            
+            <button type="submit" class="btn-import" id="importBtn" disabled>
+                📥 Импортировать данные
+            </button>
+        </form>
+    </div>
+    
+    <div class="examples-section">
+        <h3>📋 Примеры форматов</h3>
+        
+        <div class="example-tabs">
+            <button class="tab-btn active" onclick="showTab('products')">🎮 Товары</button>
+            <button class="tab-btn" onclick="showTab('roles')">👤 Роли</button>
+            <button class="tab-btn" onclick="showTab('genres')">📚 Жанры</button>
+            <button class="tab-btn" onclick="showTab('publishers')">🏢 Издатели</button>
+            <button class="tab-btn" onclick="showTab('statuses')">📋 Статусы</button>
+            <button class="tab-btn" onclick="showTab('payment_methods')">💳 Оплата</button>
+        </div>
+        
+        <div id="products-tab" class="tab-content active">
+            <table class="example-table">
+                <thead>
+                    <tr>
+                        <th>Игра</th>
+                        <th>Платформа</th>
+                        <th>Издание</th>
+                        <th>Цена</th>
+                        <th>Остаток</th>
+                        <th>Изображение</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Cyberpunk 2077</td>
+                        <td>PC</td>
+                        <td>Deluxe Edition</td>
+                        <td>2999.99</td>
+                        <td>50</td>
+                        <td>https://example.com/image.jpg</td>
+                    </tr>
+                    <tr>
+                        <td>The Witcher 3</td>
+                        <td>PlayStation 5</td>
+                        <td>GOTY Edition</td>
+                        <td>1999.99</td>
+                        <td>25</td>
+                        <td></td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <div class="requirements-list">
+                <h4>📝 Требования для товаров:</h4>
+                <ul>
+                    <li>Игра должна существовать в системе</li>
+                    <li>Платформа должна существовать в системе</li>
+                    <li>Цена должна быть положительным числом</li>
+                    <li>Остаток должен быть неотрицательным целым числом</li>
+                    <li>Издание и изображение - необязательные поля</li>
+                </ul>
+            </div>
+        </div>
+        
+        <div id="roles-tab" class="tab-content">
+            <table class="example-table">
+                <thead><tr><th>Роль</th></tr></thead>
+                <tbody>
+                    <tr><td>менеджер</td></tr>
+                    <tr><td>курьер</td></tr>
+                </tbody>
+            </table>
+            <div class="requirements-list"><h4>Формат: один столбец «Роль», по одной записи на строку. Дубликаты пропускаются.</h4></div>
+        </div>
+        <div id="genres-tab" class="tab-content">
+            <table class="example-table">
+                <thead><tr><th>Жанр</th><th>Описание</th></tr></thead>
+                <tbody>
+                    <tr><td>RPG</td><td>Ролевые игры</td></tr>
+                    <tr><td>Шутер</td><td></td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div id="publishers-tab" class="tab-content">
+            <table class="example-table">
+                <thead><tr><th>Издатель</th><th>Страна</th></tr></thead>
+                <tbody>
+                    <tr><td>CD Projekt</td><td>Польша</td></tr>
+                    <tr><td>Valve</td><td>США</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div id="statuses-tab" class="tab-content">
+            <table class="example-table">
+                <thead><tr><th>Статус</th></tr></thead>
+                <tbody>
+                    <tr><td>В обработке</td></tr>
+                    <tr><td>Доставлен</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div id="payment_methods-tab" class="tab-content">
+            <table class="example-table">
+                <thead><tr><th>Способ оплаты</th></tr></thead>
+                <tbody>
+                    <tr><td>Банковская карта</td></tr>
+                    <tr><td>СБП</td></tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="requirements-list" style="margin-top: 1rem;">
+            <h4>📤 Скачать текущие справочники (CSV)</h4>
+            <p style="color: var(--dark-text-secondary); margin-bottom: 0.5rem;">Можно отредактировать и загрузить обратно через импорт.</p>
+            <p>
+                <a href="{% url 'admin_export_roles' %}" style="color: var(--primary-light); margin-right: 1rem;">Роли</a>
+                <a href="{% url 'admin_export_genres' %}" style="color: var(--primary-light); margin-right: 1rem;">Жанры</a>
+                <a href="{% url 'admin_export_publishers' %}" style="color: var(--primary-light); margin-right: 1rem;">Издатели</a>
+                <a href="{% url 'admin_export_statuses' %}" style="color: var(--primary-light); margin-right: 1rem;">Статусы</a>
+                <a href="{% url 'admin_export_payment_methods' %}" style="color: var(--primary-light);">Способы оплаты</a>
+            </p>
+        </div>
+        <div class="info-box">
+            <h4>💡 Полезные советы</h4>
+            <p>
+                • Импорт пользователей отключён (в CSV нет паролей). Используйте регистрацию или админку.<br>
+                • Кодировка: UTF-8. Первая строка — заголовки. Дубликаты справочников пропускаются.<br>
+                • Товары: игра и платформа должны уже существовать в системе.
+            </p>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const dataTypeSelect = document.getElementById('data_type');
+    const fileInput = document.getElementById('csv_file');
+    const fileLabel = document.getElementById('fileLabel');
+    const importBtn = document.getElementById('importBtn');
+    const form = document.getElementById('importForm');
+    
+    // Обновление состояния кнопки импорта
+    function updateImportButton() {
+        const hasDataType = dataTypeSelect.value !== '';
+        const hasFile = fileInput.files.length > 0;
+        
+        importBtn.disabled = !(hasDataType && hasFile);
+    }
+    
+    dataTypeSelect.addEventListener('change', updateImportButton);
+    fileInput.addEventListener('change', function() {
+        if (this.files.length > 0) {
+            const file = this.files[0];
+            fileLabel.innerHTML = `📁 ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
+            fileLabel.classList.add('has-file');
+        } else {
+            fileLabel.innerHTML = '📁 Выберите CSV файл или перетащите сюда<br><small>Максимальный размер: 10MB</small>';
+            fileLabel.classList.remove('has-file');
+        }
+        updateImportButton();
+    });
+    
+    // Drag & Drop
+    fileLabel.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        this.style.borderColor = 'var(--primary)';
+        this.style.backgroundColor = 'var(--dark-bg-tertiary)';
+    });
+    
+    fileLabel.addEventListener('dragleave', function(e) {
+        e.preventDefault();
+        this.style.borderColor = 'var(--dark-border)';
+        this.style.backgroundColor = 'var(--dark-bg-secondary)';
+    });
+    
+    fileLabel.addEventListener('drop', function(e) {
+        e.preventDefault();
+        this.style.borderColor = 'var(--dark-border)';
+        this.style.backgroundColor = 'var(--dark-bg-secondary)';
+        
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            fileInput.files = files;
+            fileInput.dispatchEvent(new Event('change'));
+        }
+    });
+    
+    // Валидация формы
+    form.addEventListener('submit', function(e) {
+        const file = fileInput.files[0];
+        if (file && file.size > 10 * 1024 * 1024) {
+            e.preventDefault();
+            alert('Файл слишком большой. Максимальный размер: 10MB');
+            return;
+        }
+        
+        if (file && !file.name.toLowerCase().endsWith('.csv')) {
+            e.preventDefault();
+            alert('Поддерживаются только CSV файлы');
+            return;
+        }
+        
+        // Показываем индикатор загрузки
+        importBtn.textContent = '⏳ Импортируем данные...';
+        importBtn.disabled = true;
+    });
+});
+
+function showTab(tabName) {
+    document.querySelectorAll('.tab-content').forEach(tab => { tab.classList.remove('active'); });
+    document.querySelectorAll('.tab-btn').forEach(btn => { btn.classList.remove('active'); });
+    var el = document.getElementById(tabName + '-tab');
+    if (el) el.classList.add('active');
+    if (event && event.target) event.target.classList.add('active');
+}
+</script>
+{% endblock %}

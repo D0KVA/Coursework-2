@@ -1,0 +1,359 @@
+{% extends 'base.html' %}
+
+{% block title %}Панель администратора - GaMPT{% endblock %}
+
+{% block nav_links %}
+<li><a href="{% url 'admin_home' %}" style="color: var(--primary-light);">🏠 Главная</a></li>
+<li><a href="{% url 'admin_all_tables' %}">🗄️ Все таблицы</a></li>
+<li><a href="{% url 'admin_users' %}">👥 Пользователи</a></li>
+<li><a href="{% url 'admin_products' %}">🎮 Товары</a></li>
+<li><a href="{% url 'admin_logs' %}">📝 Логи</a></li>
+<li><a href="{% url 'admin_import_data' %}">📥 Импорт</a></li>
+<li><a href="{% url 'admin_backup' %}">💾 Бэкап</a></li>
+<li><a href="{% url 'user_profile' %}">👤 Профиль</a></li>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-header {
+        text-align: center;
+        margin-bottom: 4rem;
+    }
+
+    .page-header h1 {
+        font-size: 3.5rem;
+        margin-bottom: 1rem;
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        font-weight: 900;
+    }
+
+    .page-header p {
+        font-size: 1.3rem;
+        color: var(--dark-text-secondary);
+        font-weight: 500;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 2rem;
+        margin-bottom: 4rem;
+    }
+
+    .stat-card {
+        background: var(--gradient-card);
+        border: 1px solid var(--dark-border);
+        border-radius: 20px;
+        padding: 2.5rem;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        text-align: center;
+        transition: all 0.4s ease;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .stat-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, transparent, var(--primary), transparent);
+    }
+
+    .stat-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        border-color: var(--primary);
+    }
+    
+    .stat-card:hover::before {
+        background: linear-gradient(90deg, var(--primary), var(--secondary), var(--primary));
+    }
+
+    .stat-icon {
+        font-size: 4rem;
+        margin-bottom: 1.5rem;
+        display: block;
+        filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));
+    }
+
+    .stat-value {
+        font-size: 3rem;
+        font-weight: 900;
+        color: var(--primary-light);
+        margin-bottom: 0.8rem;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+
+    .stat-label {
+        color: var(--dark-text-secondary);
+        font-size: 1.2rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .quick-actions {
+        background: var(--gradient-card);
+        border: 1px solid var(--dark-border);
+        border-radius: 20px;
+        padding: 2.5rem;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        margin-bottom: 3rem;
+    }
+
+    .quick-actions h2 {
+        color: var(--dark-text-primary);
+        margin-bottom: 2rem;
+        font-size: 1.8rem;
+        text-align: center;
+    }
+
+    .actions-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+    }
+
+    .action-btn {
+        background: linear-gradient(135deg, var(--dark-bg-tertiary), var(--dark-bg-secondary));
+        border: 2px solid var(--dark-border);
+        border-radius: 15px;
+        padding: 1.5rem;
+        text-decoration: none;
+        color: var(--dark-text-primary);
+        text-align: center;
+        transition: all 0.3s ease;
+        display: block;
+    }
+
+    .action-btn:hover {
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        border-color: var(--primary);
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(99, 102, 241, 0.3);
+    }
+
+    .action-btn .icon {
+        font-size: 2rem;
+        display: block;
+        margin-bottom: 0.8rem;
+    }
+
+    .action-btn .label {
+        font-weight: 600;
+        font-size: 1rem;
+    }
+
+    .recent-orders {
+        background: var(--gradient-card);
+        border: 1px solid var(--dark-border);
+        border-radius: 20px;
+        padding: 2.5rem;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+
+    .recent-orders h2 {
+        margin-bottom: 2rem;
+        color: var(--dark-text-primary);
+        font-size: 1.8rem;
+        text-align: center;
+    }
+
+    .orders-table {
+        width: 100%;
+        border-collapse: collapse;
+        background: var(--dark-bg-secondary);
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .orders-table th {
+        background: var(--dark-bg-tertiary);
+        padding: 1.2rem;
+        text-align: left;
+        font-weight: 700;
+        color: var(--dark-text-primary);
+        border-bottom: 2px solid var(--dark-border);
+    }
+
+    .orders-table td {
+        padding: 1.2rem;
+        border-bottom: 1px solid var(--dark-border-light);
+        color: var(--dark-text-secondary);
+    }
+
+    .orders-table tr:hover {
+        background: rgba(99, 102, 241, 0.05);
+    }
+
+    .orders-table tr:hover td {
+        color: var(--dark-text-primary);
+    }
+
+    .status-badge {
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .status-pending {
+        background: linear-gradient(135deg, var(--warning), var(--warning-dark));
+        color: white;
+    }
+
+    .status-completed {
+        background: linear-gradient(135deg, var(--success), var(--success-dark));
+        color: white;
+    }
+    
+    .status-processing {
+        background: linear-gradient(135deg, var(--info), var(--info-dark));
+        color: white;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 3rem;
+        color: var(--dark-text-secondary);
+    }
+
+    .empty-icon {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+
+    /* Адаптивность */
+    @media (max-width: 768px) {
+        .page-header h1 {
+            font-size: 2.5rem;
+        }
+
+        .stats-grid {
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+
+        .actions-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .orders-table th,
+        .orders-table td {
+            padding: 0.8rem;
+            font-size: 0.9rem;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .actions-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>⚙️ Панель администратора</h1>
+    <p>Полное управление системой GaMPT</p>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon">👥</div>
+        <div class="stat-value">{{ total_users }}</div>
+        <div class="stat-label">Пользователей</div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon">🎮</div>
+        <div class="stat-value">{{ total_products }}</div>
+        <div class="stat-label">Товаров</div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon">📦</div>
+        <div class="stat-value">{{ total_orders }}</div>
+        <div class="stat-label">Заказов</div>
+    </div>
+</div>
+
+<div class="quick-actions">
+    <h2>🚀 Быстрые действия</h2>
+    <div class="actions-grid">
+        <a href="{% url 'admin_all_tables' %}" class="action-btn">
+            <span class="icon">🗄️</span>
+            <span class="label">Все таблицы</span>
+        </a>
+        <a href="{% url 'admin_users' %}" class="action-btn">
+            <span class="icon">👥</span>
+            <span class="label">Пользователи</span>
+        </a>
+        <a href="{% url 'admin_products' %}" class="action-btn">
+            <span class="icon">🎮</span>
+            <span class="label">Товары</span>
+        </a>
+        <a href="{% url 'admin_logs' %}" class="action-btn">
+            <span class="icon">📝</span>
+            <span class="label">Логи системы</span>
+        </a>
+        <a href="{% url 'admin_import_data' %}" class="action-btn">
+            <span class="icon">📥</span>
+            <span class="label">Импорт данных</span>
+        </a>
+        <a href="{% url 'admin_export_users' %}" class="action-btn">
+            <span class="icon">📤</span>
+            <span class="label">Экспорт</span>
+        </a>
+    </div>
+</div>
+
+<div class="recent-orders">
+    <h2>📋 Последние заказы</h2>
+    
+    {% if recent_orders %}
+    <div style="overflow-x: auto;">
+        <table class="orders-table">
+            <thead>
+                <tr>
+                    <th>ID заказа</th>
+                    <th>Пользователь</th>
+                    <th>Дата</th>
+                    <th>Статус</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in recent_orders %}
+                <tr>
+                    <td><strong>#{{ order.id_order }}</strong></td>
+                    <td>{{ order.user.first_name_user }} {{ order.user.last_name_user }}</td>
+                    <td>{{ order.order_date|date:"d.m.Y" }}</td>
+                    <td>
+                        <span class="status-badge status-{{ order.status.name_status|lower }}">
+                            {{ order.status.name_status }}
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">📭</div>
+        <h3>Заказов пока нет</h3>
+        <p>Когда пользователи начнут делать заказы, они появятся здесь</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

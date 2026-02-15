@@ -1,0 +1,234 @@
+{% extends 'base.html' %}
+
+{% block title %}Все таблицы - GaMPT{% endblock %}
+
+{% block nav_links %}
+<li><a href="{% url 'admin_home' %}">🏠 Главная</a></li>
+<li><a href="{% url 'admin_all_tables' %}" style="color: var(--primary-light);">🗄️ Все таблицы</a></li>
+<li><a href="{% url 'admin_users' %}">👥 Пользователи</a></li>
+<li><a href="{% url 'admin_products' %}">🎮 Товары</a></li>
+<li><a href="{% url 'admin_logs' %}">📝 Логи</a></li>
+<li><a href="{% url 'user_profile' %}">👤 Профиль</a></li>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-title {
+        color: var(--dark-text-primary);
+        font-size: 3rem;
+        text-align: center;
+        margin-bottom: 3rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        text-shadow: none;
+    }
+
+    .tables-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 2rem;
+        margin-bottom: 3rem;
+    }
+
+    .table-card {
+        background: var(--gradient-card);
+        border: 1px solid var(--dark-border);
+        border-radius: 20px;
+        padding: 2rem;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        text-align: center;
+        transition: all 0.4s ease;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .table-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, var(--primary), transparent);
+    }
+
+    .table-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        border-color: var(--primary);
+    }
+    
+    .table-card:hover::before {
+        height: 3px;
+        background: linear-gradient(90deg, var(--primary), var(--secondary), var(--primary));
+    }
+
+    .table-icon {
+        font-size: 3.5rem;
+        margin-bottom: 1rem;
+        display: block;
+        filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));
+    }
+
+    .table-title {
+        font-size: 1.4rem;
+        font-weight: bold;
+        color: var(--dark-text-primary);
+        margin-bottom: 0.5rem;
+    }
+
+    .table-count {
+        color: var(--dark-text-secondary);
+        margin-bottom: 1.5rem;
+        font-size: 1rem;
+        font-weight: 500;
+    }
+    
+    .table-count .count-number {
+        color: var(--primary-light);
+        font-weight: 700;
+        font-size: 1.1rem;
+    }
+
+    .table-actions {
+        display: flex;
+        gap: 0.8rem;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    .btn-table {
+        padding: 0.8rem 1.5rem;
+        border: none;
+        border-radius: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+        transition: all 0.3s ease;
+        font-size: 0.9rem;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .btn-table::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+        transition: left 0.5s;
+    }
+    
+    .btn-table:hover::before {
+        left: 100%;
+    }
+
+    .btn-view {
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        color: white;
+        box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+    }
+
+    .btn-view:hover {
+        background: linear-gradient(135deg, var(--primary-light), var(--primary));
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(99, 102, 241, 0.4);
+    }
+    
+    .btn-add {
+        background: linear-gradient(135deg, var(--success), var(--success-dark));
+        color: white;
+        box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+    }
+    
+    .btn-add:hover {
+        background: linear-gradient(135deg, #34d399, var(--success));
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(16, 185, 129, 0.4);
+    }
+    
+    .stats-summary {
+        background: var(--gradient-card);
+        border: 1px solid var(--dark-border);
+        border-radius: 20px;
+        padding: 2rem;
+        margin-bottom: 3rem;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+    
+    .stats-summary h3 {
+        color: var(--dark-text-primary);
+        margin-bottom: 1rem;
+        font-size: 1.5rem;
+    }
+    
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 1.5rem;
+        margin-top: 1.5rem;
+    }
+    
+    .stat-item {
+        text-align: center;
+    }
+    
+    .stat-value {
+        font-size: 2rem;
+        font-weight: bold;
+        color: var(--primary-light);
+        display: block;
+    }
+    
+    .stat-label {
+        color: var(--dark-text-secondary);
+        font-size: 0.9rem;
+        margin-top: 0.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<h1 class="page-title">🗄️ Управление всеми таблицами</h1>
+
+<div class="stats-summary">
+    <h3>📊 Общая статистика</h3>
+    <div class="stats-grid">
+        {% for table_data in tables_data %}
+        <div class="stat-item">
+            <span class="stat-value">{{ table_data.count }}</span>
+            <div class="stat-label">{{ table_data.metadata.display_name }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="tables-grid">
+    {% for table_data in tables_data %}
+    <div class="table-card">
+        <div class="table-icon">{{ table_data.metadata.icon }}</div>
+        <div class="table-title">{{ table_data.metadata.display_name }}</div>
+        <div class="table-count">
+            <span class="count-number">{{ table_data.count }}</span> записей
+        </div>
+        <div class="table-actions">
+            <a href="{% url 'admin_table_view' table_data.metadata.name %}" class="btn-table btn-view">
+                👁️ Просмотр
+            </a>
+            {% if table_data.metadata.can_add %}
+            <a href="{% url 'admin_table_add' table_data.metadata.name %}" class="btn-table btn-add">
+                ➕ Добавить
+            </a>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

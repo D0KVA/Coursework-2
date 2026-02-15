@@ -1,0 +1,246 @@
+{% extends 'base.html' %}
+
+{% block title %}Профиль - GaMPT{% endblock %}
+
+{% block nav_links %}
+{% if user.role %}
+  {% if user.role.name_role == 'админ' %}<li><a href="{% url 'admin_home' %}">Главная</a></li>
+  {% elif user.role.name_role == 'директор' %}<li><a href="{% url 'director_home' %}">Главная</a></li>
+  {% elif user.role.name_role == 'поставщик' %}<li><a href="{% url 'supplier_home' %}">Главная</a></li>
+  {% else %}<li><a href="{% url 'customer_home' %}">Главная</a></li>{% endif %}
+{% else %}
+<li><a href="{% url 'customer_home' %}">Главная</a></li>
+{% endif %}
+<li><a href="{% url 'user_profile' %}">Профиль</a></li>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-header {
+        color: white;
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+
+    .page-header h1 {
+        font-size: 2.5rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .profile-container {
+        max-width: 800px;
+        margin: 0 auto;
+    }
+
+    .profile-card {
+        background: white;
+        border-radius: 15px;
+        padding: 2.5rem;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        margin-bottom: 2rem;
+    }
+
+    .profile-header {
+        text-align: center;
+        padding-bottom: 2rem;
+        border-bottom: 2px solid #e2e8f0;
+        margin-bottom: 2rem;
+    }
+
+    .profile-avatar {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #6366f1, #8b5cf6);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 4rem;
+        margin: 0 auto 1rem;
+        box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+    }
+
+    .profile-name {
+        font-size: 2rem;
+        font-weight: bold;
+        color: #1e293b;
+        margin-bottom: 0.5rem;
+    }
+
+    .profile-role {
+        display: inline-block;
+        padding: 0.5rem 1.5rem;
+        border-radius: 20px;
+        font-weight: 600;
+        font-size: 1rem;
+    }
+
+    .role-админ {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .role-директор {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+
+    .role-поставщик {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .role-покупатель {
+        background: #d1fae5;
+        color: #065f46;
+    }
+
+    .form-section {
+        margin-bottom: 2rem;
+    }
+
+    .form-section h3 {
+        color: #1e293b;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+        color: #475569;
+    }
+
+    .form-group input {
+        width: 100%;
+        padding: 0.9rem;
+        border: 2px solid #e2e8f0;
+        border-radius: 10px;
+        font-size: 1rem;
+        transition: all 0.3s;
+    }
+
+    .form-group input:focus {
+        outline: none;
+        border-color: #6366f1;
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    }
+
+    .form-group input:disabled {
+        background: #f8fafc;
+        color: #94a3b8;
+        cursor: not-allowed;
+    }
+
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1.5rem;
+    }
+
+    .actions {
+        display: flex;
+        gap: 1rem;
+        margin-top: 2rem;
+    }
+
+    .btn-secondary {
+        background: #64748b;
+        color: white;
+    }
+
+    .btn-secondary:hover {
+        background: #475569;
+    }
+
+    .security-card {
+        background: linear-gradient(135deg, #fef3c7, #fde68a);
+        border-radius: 15px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+    }
+
+    .security-card h3 {
+        color: #92400e;
+        margin-bottom: 1rem;
+    }
+
+    .security-card p {
+        color: #78350f;
+        margin-bottom: 1.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>👤 Мой профиль</h1>
+    <p>Управление личными данными</p>
+</div>
+
+<div class="profile-container">
+    <div class="profile-card">
+        <div class="profile-header">
+            <div class="profile-avatar">👤</div>
+            <div class="profile-name">{{ user.first_name_user }} {{ user.last_name_user }}</div>
+            <span class="profile-role role-{{ user.role.name_role }}">{{ user.role.name_role }}</span>
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+            
+            <div class="form-section">
+                <h3>📝 Личная информация</h3>
+                <div class="info-grid">
+                    <div class="form-group">
+                        <label>Имя *</label>
+                        <input type="text" name="first_name" value="{{ user.first_name_user }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Фамилия *</label>
+                        <input type="text" name="last_name" value="{{ user.last_name_user }}" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Отчество</label>
+                    <input type="text" name="middle_name" value="{{ user.middle_name_user|default:'' }}">
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h3>📧 Контактная информация</h3>
+                <div class="info-grid">
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" value="{{ user.email_user }}" disabled>
+                        <small style="color: #64748b;">Email нельзя изменить</small>
+                    </div>
+                    <div class="form-group">
+                        <label>Телефон *</label>
+                        <input type="tel" name="phone" value="{{ user.phone_user }}" required>
+                    </div>
+                </div>
+            </div>
+
+            <div class="actions">
+                <button type="submit" class="btn btn-primary">💾 Сохранить изменения</button>
+                <a href="{% if user.role %}{% if user.role.name_role == 'админ' %}{% url 'admin_home' %}{% elif user.role.name_role == 'директор' %}{% url 'director_home' %}{% elif user.role.name_role == 'поставщик' %}{% url 'supplier_home' %}{% else %}{% url 'customer_home' %}{% endif %}{% else %}{% url 'customer_home' %}{% endif %}" class="btn btn-secondary">Отмена</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="security-card">
+        <h3>🔒 Безопасность</h3>
+        <p>Измените пароль по текущему паролю (без кода на email).</p>
+        <a href="{% url 'change_password_direct' %}" class="btn btn-primary">Изменить пароль</a>
+        <a href="{% url 'user_settings' %}" class="btn btn-secondary" style="margin-left: 0.5rem;">⚙️ Настройки</a>
+    </div>
+</div>
+{% endblock %}

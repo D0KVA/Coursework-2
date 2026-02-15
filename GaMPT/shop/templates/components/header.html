@@ -1,0 +1,22 @@
+<header class="site-header">
+    <div class="logo">
+        <a href="/">GaMPT Shop</a>
+    </div>
+
+    <nav class="nav-links">
+        <a href="/">Главная</a>
+
+        {% if user %}
+            {% if user.role == "admin" %}
+                <a href="/admin-panel/">Админ панель</a>
+            {% elif user.role == "director" %}
+                <a href="/director-panel/">Панель директора</a>
+            {% endif %}
+
+            <a class="logout" href="/logout/">Выйти</a>
+        {% else %}
+            <a href="/login/">Войти</a>
+            <a href="/register/">Регистрация</a>
+        {% endif %}
+    </nav>
+</header>

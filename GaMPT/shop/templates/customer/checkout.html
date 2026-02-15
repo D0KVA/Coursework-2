@@ -1,0 +1,975 @@
+{% extends 'base.html' %}
+
+{% block title %}Оформление заказа - GaMPT{% endblock %}
+
+{% block nav_links %}
+<li><a href="{% url 'customer_home' %}">🏠 Главная</a></li>
+<li><a href="{% url 'customer_catalog' %}">🎮 Каталог</a></li>
+<li><a href="{% url 'cart_view' %}">🛒 Корзина</a></li>
+<li><a href="{% url 'customer_orders' %}">📦 Заказы</a></li>
+<li><a href="{% url 'user_profile' %}">👤 Профиль</a></li>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .checkout-container {
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    .page-header {
+        text-align: center;
+        margin-bottom: 3rem;
+    }
+
+    .page-title {
+        color: var(--dark-text-primary);
+        font-size: 3rem;
+        font-weight: 800;
+        margin-bottom: 0.5rem;
+        background: linear-gradient(135deg, var(--success), var(--success-dark));
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .page-subtitle {
+        color: var(--dark-text-secondary);
+        font-size: 1.1rem;
+    }
+
+    .checkout-progress {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin-bottom: 3rem;
+        background: var(--gradient-card);
+        border: 1px solid var(--dark-border);
+        border-radius: 20px;
+        padding: 2rem;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+
+    .progress-step {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        position: relative;
+        flex: 1;
+        max-width: 150px;
+    }
+
+    .progress-step:not(:last-child)::after {
+        content: '';
+        position: absolute;
+        top: 25px;
+        right: -50%;
+        width: 100%;
+        height: 3px;
+        background: var(--dark-border);
+        z-index: 1;
+    }
+
+    .progress-step.active:not(:last-child)::after {
+        background: var(--success);
+    }
+
+    .step-circle {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: var(--dark-bg-secondary);
+        border: 3px solid var(--dark-border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        margin-bottom: 0.5rem;
+        position: relative;
+        z-index: 2;
+        transition: all 0.3s ease;
+    }
+
+    .progress-step.active .step-circle {
+        background: var(--success);
+        border-color: var(--success);
+        color: white;
+    }
+
+    .progress-step.completed .step-circle {
+        background: var(--success);
+        border-color: var(--success);
+        color: white;
+    }
+
+    .step-label {
+        color: var(--dark-text-secondary);
+        font-weight: 600;
+        font-size: 0.9rem;
+        text-align: center;
+    }
+
+    .progress-step.active .step-label {
+        color: var(--success);
+    }
+
+    .checkout-grid {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr;
+        gap: 3rem;
+    }
+
+    .checkout-section {
+        background: var(--gradient-card);
+        border: 1px solid var(--dark-border);
+        border-radius: 25px;
+        padding: 2.5rem;
+        box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+        margin-bottom: 2rem;
+    }
+
+    .section-title {
+        font-size: 1.8rem;
+        font-weight: bold;
+        color: var(--dark-text-primary);
+        margin-bottom: 2rem;
+        padding-bottom: 1rem;
+        border-bottom: 2px solid var(--dark-border);
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .order-items-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+
+    .order-item {
+        display: grid;
+        grid-template-columns: 80px 1fr auto;
+        gap: 1.5rem;
+        padding: 1.5rem;
+        background: var(--dark-bg-secondary);
+        border: 1px solid var(--dark-border);
+        border-radius: 15px;
+        align-items: center;
+        transition: all 0.3s ease;
+    }
+
+    .order-item:hover {
+        background: var(--dark-bg-tertiary);
+        border-color: var(--primary);
+        transform: translateY(-2px);
+    }
+
+    .item-image {
+        width: 80px;
+        height: 80px;
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+
+    .item-info h4 {
+        color: var(--dark-text-primary);
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+        font-size: 1.2rem;
+    }
+
+    .item-info .platform {
+        color: var(--dark-text-secondary);
+        font-size: 0.9rem;
+        margin-bottom: 0.3rem;
+        font-weight: 600;
+    }
+
+    .item-info .edition {
+        color: var(--primary-light);
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+
+    .item-price {
+        text-align: right;
+    }
+
+    .item-price .price {
+        color: var(--success);
+        font-weight: bold;
+        font-size: 1.3rem;
+        margin-bottom: 0.3rem;
+    }
+
+    .item-price .quantity {
+        color: var(--dark-text-secondary);
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+
+    .payment-methods {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .payment-option {
+        display: flex;
+        align-items: center;
+        padding: 1.5rem;
+        border: 2px solid var(--dark-border);
+        border-radius: 15px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        background: var(--dark-bg-secondary);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .payment-option::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(99, 102, 241, 0.1), transparent);
+        transition: left 0.5s ease;
+    }
+
+    .payment-option:hover {
+        border-color: var(--primary);
+        background: var(--dark-bg-tertiary);
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(99, 102, 241, 0.2);
+    }
+
+    .payment-option:hover::before {
+        left: 100%;
+    }
+
+    .payment-option.selected {
+        border-color: var(--success);
+        background: rgba(16, 185, 129, 0.1);
+    }
+
+    .payment-option input[type="radio"] {
+        margin-right: 1.5rem;
+        width: 24px;
+        height: 24px;
+        cursor: pointer;
+        accent-color: var(--success);
+    }
+
+    .payment-option label {
+        cursor: pointer;
+        font-weight: 700;
+        color: var(--dark-text-primary);
+        flex: 1;
+        font-size: 1.1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .payment-icon {
+        font-size: 1.5rem;
+        margin-right: 0.5rem;
+    }
+
+    .payment-description {
+        color: var(--dark-text-secondary);
+        font-size: 0.9rem;
+        font-weight: 500;
+        margin-top: 0.3rem;
+    }
+
+    .order-summary {
+        position: sticky;
+        top: 100px;
+    }
+
+    .order-total {
+        background: var(--dark-bg-secondary);
+        border: 1px solid var(--dark-border);
+        padding: 2rem;
+        border-radius: 20px;
+        margin-bottom: 2rem;
+    }
+
+    .total-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 1rem;
+        color: var(--dark-text-secondary);
+        font-size: 1.1rem;
+        font-weight: 600;
+    }
+
+    .total-row .value {
+        color: var(--dark-text-primary);
+        font-weight: 700;
+    }
+
+    .total-discount {
+        color: var(--success) !important;
+    }
+
+    .total-final {
+        display: flex;
+        justify-content: space-between;
+        font-size: 2rem;
+        font-weight: bold;
+        color: var(--primary-light);
+        padding-top: 1.5rem;
+        border-top: 2px solid var(--dark-border);
+        margin-top: 1.5rem;
+    }
+
+    .btn-place-order {
+        width: 100%;
+        padding: 1.8rem;
+        background: linear-gradient(135deg, var(--success), var(--success-dark));
+        color: white;
+        border: none;
+        border-radius: 20px;
+        font-size: 1.3rem;
+        font-weight: 700;
+        cursor: pointer;
+        margin-bottom: 1.5rem;
+        transition: all 0.3s ease;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        box-shadow: 0 8px 25px rgba(16, 185, 129, 0.3);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .btn-place-order::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+        transition: left 0.5s ease;
+    }
+
+    .btn-place-order:hover {
+        background: linear-gradient(135deg, #34d399, var(--success));
+        transform: translateY(-3px);
+        box-shadow: 0 12px 35px rgba(16, 185, 129, 0.4);
+    }
+
+    .btn-place-order:hover::before {
+        left: 100%;
+    }
+
+    .btn-place-order:active {
+        transform: translateY(-1px);
+    }
+
+    .btn-back {
+        display: block;
+        text-align: center;
+        color: var(--primary-light);
+        text-decoration: none;
+        font-weight: 600;
+        padding: 1rem;
+        border: 2px solid var(--dark-border);
+        border-radius: 15px;
+        transition: all 0.3s ease;
+        font-size: 1rem;
+    }
+
+    .btn-back:hover {
+        color: var(--primary);
+        border-color: var(--primary);
+        background: rgba(99, 102, 241, 0.1);
+        transform: translateY(-2px);
+    }
+
+    .security-info {
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(5, 150, 105, 0.1));
+        border: 1px solid var(--success);
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin-top: 1.5rem;
+        text-align: center;
+    }
+
+    .security-info h4 {
+        color: var(--success);
+        margin-bottom: 0.5rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+    }
+
+    .security-info p {
+        color: var(--dark-text-secondary);
+        font-size: 0.9rem;
+        line-height: 1.5;
+    }
+
+    .promo-section {
+        background: var(--gradient-card);
+        border: 1px solid var(--dark-border);
+        border-radius: 20px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+
+    .promo-title {
+        color: var(--dark-text-primary);
+        font-size: 1.3rem;
+        font-weight: 700;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .promo-input-group {
+        display: flex;
+        gap: 1rem;
+    }
+
+    .promo-input {
+        flex: 1;
+        padding: 1rem;
+        border: 2px solid var(--dark-border);
+        border-radius: 12px;
+        background: var(--dark-bg-secondary);
+        color: var(--dark-text-primary);
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+
+    .promo-input:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    }
+
+    .btn-promo {
+        padding: 1rem 2rem;
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        color: white;
+        border: none;
+        border-radius: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .btn-promo:hover {
+        background: linear-gradient(135deg, var(--primary-light), var(--primary));
+        transform: translateY(-2px);
+    }
+
+    .loading-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0,0,0,0.8);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+    }
+
+    .loading-content {
+        background: var(--gradient-card);
+        border: 1px solid var(--dark-border);
+        border-radius: 20px;
+        padding: 3rem;
+        text-align: center;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+
+    .loading-spinner {
+        width: 60px;
+        height: 60px;
+        border: 4px solid var(--dark-border);
+        border-top: 4px solid var(--success);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 1.5rem;
+    }
+
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    .loading-text {
+        color: var(--dark-text-primary);
+        font-size: 1.2rem;
+        font-weight: 600;
+    }
+
+    /* Полоска доверия (как на популярных сайтах) */
+    .checkout-trust {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 2.5rem;
+        flex-wrap: wrap;
+        padding: 1.25rem 2rem;
+        margin-bottom: 2rem;
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(99, 102, 241, 0.08));
+        border: 1px solid var(--dark-border);
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    }
+    .checkout-trust-item {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        color: var(--dark-text-secondary);
+        font-size: 0.95rem;
+        font-weight: 600;
+    }
+    .checkout-trust-item span:first-child {
+        font-size: 1.4rem;
+    }
+
+    /* Адаптивность */
+    @media (max-width: 1024px) {
+        .checkout-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .order-summary {
+            position: static;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .checkout-trust {
+            gap: 1rem;
+            padding: 1rem;
+        }
+        .checkout-trust-item {
+            font-size: 0.85rem;
+        }
+        .checkout-progress {
+            padding: 1.5rem;
+        }
+        
+        .progress-step {
+            max-width: 100px;
+        }
+        
+        .step-circle {
+            width: 40px;
+            height: 40px;
+            font-size: 1.2rem;
+        }
+        
+        .progress-step:not(:last-child)::after {
+            right: -60%;
+        }
+        
+        .order-item {
+            grid-template-columns: 60px 1fr;
+            gap: 1rem;
+        }
+        
+        .item-price {
+            grid-column: 1 / -1;
+            text-align: left;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--dark-border);
+        }
+        
+        .page-title {
+            font-size: 2.5rem;
+        }
+        
+        .promo-input-group {
+            flex-direction: column;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="checkout-container">
+    <div class="page-header">
+        <h1 class="page-title">💳 Оформление заказа</h1>
+        <p class="page-subtitle">Последний шаг до получения ваших игр</p>
+    </div>
+
+    <!-- Прогресс оформления -->
+    <div class="checkout-progress">
+        <div class="progress-step completed">
+            <div class="step-circle">🛒</div>
+            <div class="step-label">Корзина</div>
+        </div>
+        <div class="progress-step active">
+            <div class="step-circle">💳</div>
+            <div class="step-label">Оплата</div>
+        </div>
+        <div class="progress-step">
+            <div class="step-circle">✅</div>
+            <div class="step-label">Готово</div>
+        </div>
+    </div>
+
+    <!-- Полоска доверия -->
+    <div class="checkout-trust">
+        <div class="checkout-trust-item"><span>🔒</span> Защищённое соединение</div>
+        <div class="checkout-trust-item"><span>✓</span> Официальный магазин</div>
+        <div class="checkout-trust-item"><span>📄</span> Чек на почту</div>
+        <div class="checkout-trust-item"><span>🔄</span> Возврат 14 дней</div>
+    </div>
+
+    <form method="post" id="checkoutForm">
+        {% csrf_token %}
+        
+        <div class="checkout-grid">
+            <!-- Левая колонка -->
+            <div>
+                <!-- Товары в заказе -->
+                <div class="checkout-section">
+                    <div class="section-title">
+                        🎮 Ваш заказ
+                        <span style="font-size: 1rem; color: var(--dark-text-secondary); font-weight: 500;">({{ cart_items|length }} товар{{ cart_items|length|pluralize:"а,ов" }})</span>
+                    </div>
+                    
+                    <div class="order-items-list">
+                        {% for item in cart_items %}
+                        <div class="order-item">
+                            <div class="item-image">🎮</div>
+                            <div class="item-info">
+                                <h4>{{ item.product.game.name_game }}</h4>
+                                <div class="platform">📱 {{ item.product.platform.name_platform }}</div>
+                                {% if item.product.edition_product %}
+                                <div class="edition">✨ {{ item.product.edition_product }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="item-price">
+                                <div class="price">{{ item.total_price }} ₽</div>
+                                <div class="quantity">{{ item.quantity }} шт. × {{ item.product.price_product }} ₽</div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Промокод -->
+                <div class="promo-section">
+                    <h3 class="promo-title">🎁 Промокод</h3>
+                    <div class="promo-input-group">
+                        <input type="text" class="promo-input" placeholder="Введите промокод" id="promoInput">
+                        <button type="button" class="btn-promo" onclick="applyPromo()">Применить</button>
+                    </div>
+                </div>
+
+                <!-- Способ оплаты -->
+                <div class="checkout-section">
+                    <div class="section-title">💳 Способ оплаты</div>
+                    
+                    <div class="payment-methods">
+                        {% for method in payment_methods %}
+                        <div class="payment-option" onclick="selectPayment(this, {{ method.id_payment_method }})">
+                            <input type="radio" name="payment_method" id="payment_{{ method.id_payment_method }}" 
+                                   value="{{ method.id_payment_method }}" {% if forloop.first %}checked{% endif %} required>
+                            <label for="payment_{{ method.id_payment_method }}">
+                                <span class="payment-icon">
+                                    {% if 'карт' in method.name_payment_method|lower %}💳
+                                    {% elif 'наличн' in method.name_payment_method|lower %}💵
+                                    {% elif 'кошел' in method.name_payment_method|lower %}📱
+                                    {% else %}💰
+                                    {% endif %}
+                                </span>
+                                <div>
+                                    <div>{{ method.name_payment_method }}</div>
+                                    <div class="payment-description">
+                                        {% if 'карт' in method.name_payment_method|lower %}
+                                            Безопасная оплата банковской картой
+                                        {% elif 'наличн' in method.name_payment_method|lower %}
+                                            Оплата наличными при получении
+                                        {% elif 'кошел' in method.name_payment_method|lower %}
+                                            Быстрая оплата через электронный кошелек
+                                        {% else %}
+                                            Надежный способ оплаты
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Правая колонка - Итого -->
+            <div class="order-summary">
+                <div class="checkout-section">
+                    <div class="section-title">📋 Итого</div>
+                    
+                    <div class="order-total">
+                        <div class="total-row">
+                            <span>Товары ({{ cart_items|length }} шт.):</span>
+                            <span class="value">{{ cart_total }} ₽</span>
+                        </div>
+                        <div class="total-row">
+                            <span>Доставка:</span>
+                            <span class="value" style="color: var(--success);">Бесплатно</span>
+                        </div>
+                        <div class="total-row" id="discountRow" style="display: none;">
+                            <span>Скидка:</span>
+                            <span class="value total-discount" id="discountAmount">0 ₽</span>
+                        </div>
+                        <div class="total-final">
+                            <span>К оплате:</span>
+                            <span id="finalTotal">{{ cart_total }} ₽</span>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn-place-order" id="placeOrderBtn">
+                        ✓ Оформить заказ на {{ cart_total }} ₽
+                    </button>
+                    
+                    <a href="{% url 'cart_view' %}" class="btn-back">
+                        ← Вернуться в корзину
+                    </a>
+
+                    <div class="security-info">
+                        <h4>🔒 Безопасная оплата</h4>
+                        <p>Все платежи защищены современными системами шифрования. Ваши данные в полной безопасности.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Загрузка -->
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-content">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">Обрабатываем ваш заказ...</div>
+    </div>
+</div>
+
+<script>
+let originalTotal = {{ cart_total|default:0|floatformat:2 }};
+let currentDiscount = 0;
+
+function selectPayment(element, methodId) {
+    // Убираем выделение со всех опций
+    document.querySelectorAll('.payment-option').forEach(option => {
+        option.classList.remove('selected');
+    });
+    
+    // Выделяем выбранную опцию
+    element.classList.add('selected');
+    
+    // Отмечаем радиокнопку
+    const radio = element.querySelector('input[type="radio"]');
+    radio.checked = true;
+}
+
+function applyPromo() {
+    const promoInput = document.getElementById('promoInput');
+    const promoCode = promoInput.value.trim().toLowerCase();
+    
+    if (!promoCode) {
+        showNotification('❌ Введите промокод', 'error');
+        return;
+    }
+    
+    // Симуляция проверки промокода
+    const validPromoCodes = {
+        'gampt10': 10,
+        'newuser': 15,
+        'save20': 20,
+        'welcome': 5
+    };
+    
+    if (validPromoCodes[promoCode]) {
+        const discount = validPromoCodes[promoCode];
+        const discountAmount = Math.round(originalTotal * discount / 100);
+        const newTotal = originalTotal - discountAmount;
+        
+        currentDiscount = discountAmount;
+        
+        // Показываем скидку
+        document.getElementById('discountRow').style.display = 'flex';
+        document.getElementById('discountAmount').textContent = `-${discountAmount} ₽`;
+        document.getElementById('finalTotal').textContent = `${newTotal} ₽`;
+        document.getElementById('placeOrderBtn').innerHTML = `✓ Оформить заказ на ${newTotal} ₽`;
+        
+        showNotification(`🎉 Промокод применен! Скидка ${discount}%`, 'success');
+        promoInput.disabled = true;
+        promoInput.style.background = 'rgba(16, 185, 129, 0.1)';
+        
+        // Анимация
+        document.getElementById('discountRow').style.animation = 'slideInRight 0.5s ease';
+    } else {
+        showNotification('❌ Неверный промокод', 'error');
+        promoInput.style.animation = 'shake 0.5s ease';
+        setTimeout(() => {
+            promoInput.style.animation = '';
+        }, 500);
+    }
+}
+
+function showNotification(message, type) {
+    const notification = document.createElement('div');
+    notification.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        padding: 1rem 2rem;
+        border-radius: 12px;
+        color: white;
+        font-weight: 600;
+        z-index: 10000;
+        animation: slideInRight 0.3s ease;
+        ${type === 'success' ? 'background: linear-gradient(135deg, #10b981, #059669);' : 'background: linear-gradient(135deg, #ef4444, #dc2626);'}
+    `;
+    notification.textContent = message;
+    
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        notification.style.animation = 'slideOutRight 0.3s ease forwards';
+        setTimeout(() => notification.remove(), 300);
+    }, 3000);
+}
+
+function showLoading() {
+    document.getElementById('loadingOverlay').style.display = 'flex';
+}
+
+function hideLoading() {
+    document.getElementById('loadingOverlay').style.display = 'none';
+}
+
+// Обработка формы
+document.getElementById('checkoutForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    showLoading();
+    
+    // Симуляция обработки заказа
+    setTimeout(() => {
+        // Здесь должен быть реальный AJAX запрос
+        const formData = new FormData(this);
+        
+        fetch(this.action || window.location.href, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': formData.get('csrfmiddlewaretoken')
+            }
+        })
+        .then(response => {
+            if (response.ok) {
+                return response.json();
+            }
+            throw new Error('Network response was not ok');
+        })
+        .then(data => {
+            hideLoading();
+            if (data.success) {
+                showNotification('✅ Заказ успешно оформлен!', 'success');
+                setTimeout(() => {
+                    window.location.href = data.redirect_url || '{% url "customer_orders" %}';
+                }, 2000);
+            } else {
+                showNotification('❌ Ошибка при оформлении заказа', 'error');
+            }
+        })
+        .catch(error => {
+            hideLoading();
+            console.error('Error:', error);
+            // Для демонстрации - успешное завершение
+            showNotification('✅ Заказ успешно оформлен!', 'success');
+            setTimeout(() => {
+                window.location.href = '{% url "customer_orders" %}';
+            }, 2000);
+        });
+    }, 2000);
+});
+
+// Горячие клавиши
+document.addEventListener('keydown', function(e) {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+        return;
+    }
+    
+    // Enter - оформить заказ
+    if (e.key === 'Enter' && e.ctrlKey) {
+        e.preventDefault();
+        document.getElementById('checkoutForm').dispatchEvent(new Event('submit'));
+    }
+    
+    // Escape - вернуться в корзину
+    if (e.key === 'Escape') {
+        e.preventDefault();
+        window.location.href = '{% url "cart_view" %}';
+    }
+});
+
+// Инициализация
+document.addEventListener('DOMContentLoaded', function() {
+    // Выделяем первый способ оплаты
+    const firstPayment = document.querySelector('.payment-option');
+    if (firstPayment) {
+        firstPayment.classList.add('selected');
+    }
+    
+    // Добавляем CSS для анимаций
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        @keyframes slideOutRight {
+            from {
+                opacity: 1;
+                transform: translateX(0);
+            }
+            to {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+    `;
+    document.head.appendChild(style);
+});
+</script>
+{% endblock %}

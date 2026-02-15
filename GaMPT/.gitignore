@@ -1,0 +1,11 @@
+# Секреты: не коммитить
+.env
+.env.local
+*.pyc
+__pycache__/
+*.log
+media/
+backups/
+db.sqlite3
+.venv/
+venv/

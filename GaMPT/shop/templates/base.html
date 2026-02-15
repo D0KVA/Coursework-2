@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="ru" class="theme-{{ user_theme|default:'dark' }}" data-theme="{{ user_theme|default:'dark' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}GaMPT - Игровой магазин{% endblock %}</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-light: #818cf8;
+            --primary-dark: #4f46e5;
+            --secondary: #8b5cf6;
+            --success: #10b981;
+            --success-dark: #059669;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --dark-bg-primary: #0f172a;
+            --dark-bg-secondary: #1e293b;
+            --dark-bg-tertiary: #334155;
+            --dark-border: #475569;
+            --dark-text-primary: #f1f5f9;
+            --dark-text-secondary: #cbd5e1;
+            --dark-text-muted: #64748b;
+            --dark-border-light: #64748b;
+            --gradient-card: linear-gradient(135deg, #1e293b, #334155);
+            --dark-bg-card: #1e293b;
+            --info: #3b82f6;
+            --info-dark: #2563eb;
+        }
+        /* Светлая тема */
+        .theme-light {
+            --dark-bg-primary: #f1f5f9;
+            --dark-bg-secondary: #ffffff;
+            --dark-bg-tertiary: #e2e8f0;
+            --dark-border: #cbd5e1;
+            --dark-text-primary: #0f172a;
+            --dark-text-secondary: #334155;
+            --dark-text-muted: #64748b;
+            --dark-border-light: #94a3b8;
+            --gradient-card: linear-gradient(135deg, #ffffff, #e2e8f0);
+            --dark-bg-card: #ffffff;
+        }
+        /* Системная тема: подстраивается под ОС */
+        @media (prefers-color-scheme: light) {
+            html.theme-system {
+                --dark-bg-primary: #f1f5f9;
+                --dark-bg-secondary: #ffffff;
+                --dark-bg-tertiary: #e2e8f0;
+                --dark-border: #cbd5e1;
+                --dark-text-primary: #0f172a;
+                --dark-text-secondary: #334155;
+                --dark-text-muted: #64748b;
+                --dark-border-light: #94a3b8;
+                --gradient-card: linear-gradient(135deg, #ffffff, #e2e8f0);
+                --dark-bg-card: #ffffff;
+            }
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--dark-bg-primary);
+            color: var(--dark-text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 2rem;
+            width: 100%;
+            overflow-x: hidden;
+        }
+        /* Навигация */
+        .navbar {
+            background: var(--gradient-card);
+            border-bottom: 1px solid var(--dark-border);
+            padding: 1rem 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+        .nav-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+        .nav-container-outer { max-width: 1400px; margin: 0 auto; padding: 0 2rem; }
+        .logo {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--primary-light);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .nav-menu {
+            display: flex;
+            list-style: none;
+            gap: 2rem;
+            align-items: center;
+        }
+        .nav-menu a {
+            color: var(--dark-text-secondary);
+            text-decoration: none;
+            font-weight: 500;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        .nav-menu a:hover {
+            color: var(--primary-light);
+            background: rgba(99, 102, 241, 0.1);
+        }
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        .user-info {
+            color: var(--dark-text-secondary);
+            font-weight: 500;
+        }
+        .btn {
+            padding: 0.8rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, var(--primary-light), var(--primary));
+            transform: translateY(-2px);
+        }
+        .btn-secondary {
+            background: transparent;
+            color: var(--dark-text-secondary);
+            border: 1px solid var(--dark-border);
+        }
+        .btn-secondary:hover {
+            background: var(--dark-bg-secondary);
+            color: var(--dark-text-primary);
+        }
+        /* Основной контент */
+        .main-content {
+            padding: 2rem 0;
+            min-height: calc(100vh - 200px);
+        }
+        /* Сообщения */
+        .messages {
+            margin-bottom: 2rem;
+        }
+        .alert {
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 1rem;
+            font-weight: 600;
+            position: relative;
+            animation: slideInDown 0.5s ease;
+        }
+        .alert-success {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(5, 150, 105, 0.2));
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+        .alert-error {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(220, 38, 38, 0.2));
+            color: var(--danger);
+            border: 1px solid var(--danger);
+        }
+        .alert-warning {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(217, 119, 6, 0.2));
+            color: var(--warning);
+            border: 1px solid var(--warning);
+        }
+        @keyframes slideInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        @keyframes fadeOut {
+            from {
+                opacity: 1;
+                transform: translateY(0);
+            }
+            to {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+        }
+        /* Футер */
+        .footer {
+            background: var(--gradient-card);
+            border-top: 1px solid var(--dark-border);
+            padding: 2rem 0;
+            text-align: center;
+            color: var(--dark-text-secondary);
+        }
+        .footer-inner {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 2rem;
+            flex-wrap: wrap;
+        }
+        .footer-links {
+            display: flex;
+            gap: 1.5rem;
+        }
+        .footer-links a {
+            color: var(--primary-light);
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .footer-links a:hover {
+            text-decoration: underline;
+        }
+        /* Адаптивность */
+        @media (max-width: 768px) {
+            .nav-container {
+                flex-direction: column;
+                gap: 1rem;
+            }
+            .nav-menu {
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 1rem;
+            }
+            .container {
+                padding: 0 1rem;
+            }
+        }
+        {% block extra_css %}{% endblock %}
+        </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container nav-container-outer">
+            <div class="nav-container">
+                <a href="{% if user and user.role %}{% if user.role.name_role == 'админ' %}{% url 'admin_home' %}{% elif user.role.name_role == 'директор' %}{% url 'director_home' %}{% elif user.role.name_role == 'поставщик' %}{% url 'supplier_home' %}{% else %}{% url 'customer_home' %}{% endif %}{% else %}{% url 'customer_home' %}{% endif %}" class="logo">
+                    🎮 GaMPT
+                </a>
+                <ul class="nav-menu">
+                    {% block nav_links %}
+                    <li><a href="{% url 'customer_home' %}">🏠 Главная</a></li>
+                    <li><a href="{% url 'customer_catalog' %}">🎮 Каталог</a></li>
+                    {% endblock %}
+                </ul>
+                <div class="user-menu">
+                    {% if user %}
+                        <span class="user-info">👋 {{ user.first_name_user }}</span>
+                        <button onclick="openModal('faqModal')" class="btn btn-secondary" title="Часто задаваемые вопросы (F1)">❓ FAQ</button>
+                        <button onclick="openModal('hotkeysModal')" class="btn btn-secondary" title="Горячие клавиши (Ctrl+?)">⌨️</button>
+                        <a href="{% url 'logout' %}" class="btn btn-secondary">🚪 Выход</a>
+                    {% else %}
+                        <a href="{% url 'login' %}" class="btn btn-secondary">🔑 Вход</a>
+                        <a href="{% url 'register' %}" class="btn btn-primary">📝 Регистрация</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+    <main class="main-content">
+        <div class="container">
+            {% if messages %}
+            <div class="messages">
+                {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">
+                    {{ message }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+    <footer class="footer">
+        <div class="container footer-inner">
+            <p>&copy; 2024 GaMPT. Все права защищены. 🎮</p>
+            <nav class="footer-links">
+                <a href="{% url 'faq' %}">FAQ</a>
+                <a href="{% url 'feedback' %}">Обратная связь</a>
+            </nav>
+        </div>
+    </footer>
+
+    <!-- Модальные окна -->
+    <div id="hotkeysModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>⌨️ Горячие клавиши</h2>
+                <span class="close" onclick="closeModal('hotkeysModal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="hotkeys-grid">
+                    <div class="hotkey-item">
+                        <div class="hotkey-combo">
+                            <kbd>Ctrl</kbd> + <kbd>H</kbd>
+                        </div>
+                        <span>Главная страница</span>
+                    </div>
+                    <div class="hotkey-item">
+                        <div class="hotkey-combo">
+                            <kbd>Ctrl</kbd> + <kbd>P</kbd>
+                        </div>
+                        <span>Профиль пользователя</span>
+                    </div>
+                    {% if user and user.role and user.role.name_role == 'покупатель' %}
+                    <div class="hotkey-item">
+                        <div class="hotkey-combo">
+                            <kbd>Ctrl</kbd> + <kbd>K</kbd>
+                        </div>
+                        <span>Корзина</span>
+                    </div>
+                    <div class="hotkey-item">
+                        <div class="hotkey-combo">
+                            <kbd>Ctrl</kbd> + <kbd>O</kbd>
+                        </div>
+                        <span>Мои заказы</span>
+                    </div>
+                    {% endif %}
+                    <div class="hotkey-item">
+                        <div class="hotkey-combo">
+                            <kbd>Ctrl</kbd> + <kbd>S</kbd>
+                        </div>
+                        <span>Поиск товаров</span>
+                    </div>
+                    <div class="hotkey-item">
+                        <div class="hotkey-combo">
+                            <kbd>Ctrl</kbd> + <kbd>?</kbd>
+                        </div>
+                        <span>Показать это окно</span>
+                    </div>
+                    <div class="hotkey-item">
+                        <div class="hotkey-combo">
+                            <kbd>F1</kbd>
+                        </div>
+                        <span>Помощь и FAQ</span>
+                    </div>
+                    <div class="hotkey-item">
+                        <div class="hotkey-combo">
+                            <kbd>Esc</kbd>
+                        </div>
+                        <span>Закрыть модальные окна</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="faqModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>❓ Часто задаваемые вопросы</h2>
+                <span class="close" onclick="closeModal('faqModal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="faq-list">
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleFaq(this)">
+                            <span>🎮 Как найти нужную игру?</span>
+                            <span class="faq-arrow">▼</span>
+                        </div>
+                        <div class="faq-answer">
+                            Используйте поиск в каталоге или фильтры по жанрам и платформам. Также можно воспользоваться горячей клавишей Ctrl+S для быстрого поиска.
+                        </div>
+                    </div>
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleFaq(this)">
+                            <span>🛒 Как добавить товар в корзину?</span>
+                            <span class="faq-arrow">▼</span>
+                        </div>
+                        <div class="faq-answer">
+                            На странице товара нажмите кнопку "Добавить в корзину". Товар будет добавлен, и вы увидите уведомление. Перейти в корзину можно через меню или нажав Ctrl+K.
+                        </div>
+                    </div>
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleFaq(this)">
+                            <span>💳 Какие способы оплаты доступны?</span>
+                            <span class="faq-arrow">▼</span>
+                        </div>
+                        <div class="faq-answer">
+                            Мы принимаем банковские карты, электронные кошельки и наличные при получении. Все платежи защищены современными системами безопасности.
+                        </div>
+                    </div>
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleFaq(this)">
+                            <span>📦 Как отследить заказ?</span>
+                            <span class="faq-arrow">▼</span>
+                        </div>
+                        <div class="faq-answer">
+                            В личном кабинете в разделе "Мои заказы" вы можете видеть статус всех ваших заказов. При изменении статуса вам придет уведомление на email.
+                        </div>
+                    </div>
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleFaq(this)">
+                            <span>🔄 Можно ли вернуть товар?</span>
+                            <span class="faq-arrow">▼</span>
+                        </div>
+                        <div class="faq-answer">
+                            Да, цифровые товары можно вернуть в течение 14 дней, если они не были активированы. Физические товары - в течение 30 дней в оригинальной упаковке.
+                        </div>
+                    </div>
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleFaq(this)">
+                            <span>🎯 Как использовать горячие клавиши?</span>
+                            <span class="faq-arrow">▼</span>
+                        </div>
+                        <div class="faq-answer">
+                            Нажмите и удерживайте Ctrl, затем нажмите соответствующую букву. Например, Ctrl+H для перехода на главную страницу. Полный список доступен по Ctrl+?.
+                        </div>
+                    </div>
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleFaq(this)">
+                            <span>🔐 Как изменить пароль?</span>
+                            <span class="faq-arrow">▼</span>
+                        </div>
+                        <div class="faq-answer">
+                            Перейдите в профиль (Ctrl+P), затем нажмите "Изменить пароль". Введите текущий пароль и новый пароль дважды для подтверждения.
+                        </div>
+                    </div>
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleFaq(this)">
+                            <span>🚀 Как быстро навигировать по сайту?</span>
+                            <span class="faq-arrow">▼</span>
+                        </div>
+                        <div class="faq-answer">
+                            Используйте горячие клавиши! Ctrl+H для главной, Ctrl+P для профиля, Ctrl+K для корзины. Нажмите Ctrl+? чтобы увидеть все доступные комбинации.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Плавающая кнопка помощи -->
+    <div class="help-fab" onclick="openModal('faqModal')" title="Помощь (F1)">
+        ❓
+    </div>
+
+    <!-- Индикатор горячих клавиш -->
+    <div id="hotkeyIndicator" class="hotkey-indicator">
+        <span id="hotkeyText"></span>
+    </div>
+    
+<script>
+        // Автоматически скрывать сообщения через 7 секунд
+        document.addEventListener('DOMContentLoaded', function() {
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(alert => {
+                setTimeout(() => {
+                    alert.style.animation = 'fadeOut 0.5s forwards';
+                    setTimeout(() => alert.remove(), 500);
+                }, 7000);
+                // Добавляем кнопку закрытия
+                const closeBtn = document.createElement('span');
+                closeBtn.innerHTML = '×';
+                closeBtn.style.cssText = 'float: right; font-size: 1.5rem; cursor: pointer; margin-left: 1rem; line-height: 1;';
+                closeBtn.onclick = () => {
+                    alert.style.animation = 'fadeOut 0.3s forwards';
+                    setTimeout(() => alert.remove(), 300);
+                };
+                alert.insertBefore(closeBtn, alert.firstChild);
+            });
+            // Показываем подсказку о горячих клавишах при первом посещении
+            if (!localStorage.getItem('hotkeys_shown')) {
+                setTimeout(() => {
+                    showHotkeysTooltip();
+                    localStorage.setItem('hotkeys_shown', 'true');
+                }, 3000);
+            }
+        });
+
+        // Функция показа подсказки о горячих клавишах
+        function showHotkeysTooltip() {
+            const tooltip = document.createElement('div');
+            tooltip.innerHTML = `
+                <div style="position: fixed; top: 20px; right: 20px; background: var(--gradient-card); 
+                           border: 1px solid var(--dark-border); border-radius: 12px; padding: 1.5rem; 
+                           box-shadow: 0 10px 30px rgba(0,0,0,0.3); z-index: 10000; max-width: 320px;">
+                    <h4 style="color: var(--dark-text-primary); margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+                        🚀 Горячие клавиши активированы!
+                    </h4>
+                    <div style="color: var(--dark-text-secondary); font-size: 0.9rem; line-height: 1.5; margin-bottom: 1rem;">
+                        <div style="margin-bottom: 0.5rem;"><kbd style="background: var(--dark-bg-tertiary); padding: 0.2rem 0.5rem; border-radius: 4px; font-family: monospace;">Ctrl + H</kbd> - Главная</div>
+                        <div style="margin-bottom: 0.5rem;"><kbd style="background: var(--dark-bg-tertiary); padding: 0.2rem 0.5rem; border-radius: 4px; font-family: monospace;">Ctrl + P</kbd> - Профиль</div>
+                        <div style="margin-bottom: 0.5rem;"><kbd style="background: var(--dark-bg-tertiary); padding: 0.2rem 0.5rem; border-radius: 4px; font-family: monospace;">Ctrl + ?</kbd> - Все клавиши</div>
+                        <div style="margin-bottom: 0.5rem;"><kbd style="background: var(--dark-bg-tertiary); padding: 0.2rem 0.5rem; border-radius: 4px; font-family: monospace;">F1</kbd> - Помощь</div>
+                    </div>
+                    <button onclick="this.parentElement.parentElement.remove()" 
+                            style="position: absolute; top: 8px; right: 12px; background: none; 
+                                   border: none; color: var(--dark-text-muted); cursor: pointer; 
+                                   font-size: 1.4rem; width: 24px; height: 24px; display: flex; 
+                                   align-items: center; justify-content: center; border-radius: 50%;
+                                   transition: all 0.2s ease;">×</button>
+                </div>
+            `;
+            document.body.appendChild(tooltip);
+            // Автоматически скрываем через 12 секунд
+            setTimeout(() => {
+                if (tooltip.parentElement) {
+                    tooltip.style.animation = 'fadeOut 0.5s forwards';
+                    setTimeout(() => tooltip.remove(), 500);
+                }
+            }, 12000);
+        }
+
+        // Улучшенная система горячих клавиш
+        document.addEventListener('keydown', function(e) {
+            // Игнорируем если фокус на input/textarea
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') {
+                return;
+            }
+            if (e.ctrlKey) {
+                switch(e.key.toLowerCase()) {
+                    case 'h':
+                        e.preventDefault();
+                        showHotkeyFeedback('🏠 Переход на главную');
+                        {% if user %}
+                            {% if user.role.name_role == 'админ' %}
+                                window.location.href = "{% url 'admin_home' %}";
+                            {% elif user.role.name_role == 'директор' %}
+                                window.location.href = "{% url 'director_home' %}";
+                            {% elif user.role.name_role == 'поставщик' %}
+                                window.location.href = "{% url 'supplier_home' %}";
+                            {% else %}
+                                window.location.href = "{% url 'customer_home' %}";
+                            {% endif %}
+                        {% else %}
+                            window.location.href = "{% url 'customer_home' %}";
+                        {% endif %}
+                        break;
+                    case 'p':
+                        e.preventDefault();
+                        showHotkeyFeedback('👤 Открытие профиля');
+                        {% if user %}
+                            window.location.href = "{% url 'user_profile' %}";
+                        {% endif %}
+                        break;
+                    case 'k':
+                        e.preventDefault();
+                        showHotkeyFeedback('🛒 Переход в корзину');
+                        {% if user and user.role and user.role.name_role == 'покупатель' %}
+                            window.location.href = "{% url 'cart_view' %}";
+                        {% endif %}
+                        break;
+                    case 'o':
+                        e.preventDefault();
+                        showHotkeyFeedback('📋 Мои заказы');
+                        {% if user and user.role and user.role.name_role == 'покупатель' %}
+                            window.location.href = "{% url 'customer_orders' %}";
+                        {% endif %}
+                        break;
+                    case 's':
+                        e.preventDefault();
+                        showHotkeyFeedback('🔍 Поиск товаров');
+                        const searchInput = document.querySelector('input[type="search"], input[name="search"], #searchBox');
+                        if (searchInput) {
+                            searchInput.focus();
+                            searchInput.select();
+                        } else {
+                            {% if user and user.role and user.role.name_role == 'покупатель' %}
+                                window.location.href = "{% url 'customer_catalog' %}";
+                            {% endif %}
+                        }
+                        break;
+                    case '/':
+                    case '?':
+                        e.preventDefault();
+                        showHotkeyFeedback('⌨️ Горячие клавиши');
+                        openModal('hotkeysModal');
+                        break;
+                }
+            } else if (e.key === 'F1') {
+                e.preventDefault();
+                showHotkeyFeedback('❓ Помощь');
+                openModal('faqModal');
+            } else if (e.key === 'Escape') {
+                closeAllModals();
+            }
+        });
+
+        function showHotkeyFeedback(message) {
+            const indicator = document.getElementById('hotkeyIndicator');
+            const text = document.getElementById('hotkeyText');
+            if (indicator && text) {
+                text.textContent = message;
+                indicator.classList.add('show');
+                setTimeout(() => {
+                    indicator.classList.remove('show');
+                }, 2000);
+            }
+        }
+
+        // Модальные окна
+        function openModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.style.display = 'block';
+                document.body.style.overflow = 'hidden';
+            }
+        }
+
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.style.display = 'none';
+                document.body.style.overflow = 'auto';
+            }
+        }
+
+        function closeAllModals() {
+            const modals = document.querySelectorAll('.modal');
+            modals.forEach(modal => {
+                modal.style.display = 'none';
+            });
+            document.body.style.overflow = 'auto';
+        }
+
+        // FAQ аккордеон — весь текст виден, при длинном ответе прокрутка
+        function toggleFaq(element) {
+            const faqItem = element.parentElement;
+            const answer = faqItem.querySelector('.faq-answer');
+            const arrow = element.querySelector('.faq-arrow');
+            faqItem.classList.toggle('active');
+            if (faqItem.classList.contains('active')) {
+                answer.style.maxHeight = '400px';
+                arrow.textContent = '▲';
+            } else {
+                answer.style.maxHeight = '0';
+                arrow.textContent = '▼';
+            }
+        }
+
+        // Закрытие модалов по клику вне их
+        window.onclick = function(event) {
+            const modals = document.querySelectorAll('.modal');
+            modals.forEach(modal => {
+                if (event.target === modal) {
+                    modal.style.display = 'none';
+                    document.body.style.overflow = 'auto';
+                }
+            });
+        }
+    </script>   
+ <style>
+        /* Модальные окна */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 10000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.8);
+            backdrop-filter: blur(5px);
+        }
+        .modal-content {
+            background: var(--gradient-card);
+            margin: 5% auto;
+            padding: 0;
+            border: 1px solid var(--dark-border);
+            border-radius: 20px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            animation: modalSlideIn 0.3s ease;
+        }
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-50px) scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+        .modal-header {
+            background: var(--dark-bg-tertiary);
+            padding: 2rem;
+            border-bottom: 1px solid var(--dark-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 20px 20px 0 0;
+        }
+        .modal-header h2 {
+            margin: 0;
+            color: var(--dark-text-primary);
+            font-size: 1.8rem;
+        }
+        .close {
+            color: var(--dark-text-secondary);
+            font-size: 2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+        .close:hover {
+            color: var(--danger);
+            background: rgba(239, 68, 68, 0.1);
+        }
+        .modal-body {
+            padding: 2rem;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+        /* Горячие клавиши */
+        .hotkeys-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+        .hotkey-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem;
+            background: var(--dark-bg-secondary);
+            border: 1px solid var(--dark-border);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+        .hotkey-item:hover {
+            background: var(--dark-bg-tertiary);
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+        .hotkey-combo {
+            display: flex;
+            gap: 0.3rem;
+            align-items: center;
+        }
+        .hotkey-item kbd {
+            background: var(--dark-bg-tertiary);
+            color: var(--dark-text-primary);
+            padding: 0.5rem 0.8rem;
+            border-radius: 8px;
+            font-family: monospace;
+            font-weight: bold;
+            border: 1px solid var(--dark-border);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            font-size: 0.9rem;
+        }
+        .hotkey-item span:last-child {
+            color: var(--dark-text-secondary);
+            font-weight: 500;
+        }
+        /* FAQ */
+        .faq-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .faq-item {
+            border: 1px solid var(--dark-border);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+        .faq-item:hover {
+            border-color: var(--primary);
+        }
+        .faq-question {
+            background: var(--dark-bg-secondary);
+            padding: 1.5rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+            color: var(--dark-text-primary);
+            font-weight: 600;
+        }
+        .faq-question:hover {
+            background: var(--dark-bg-tertiary);
+        }
+        .faq-arrow {
+            color: var(--primary);
+            font-weight: bold;
+            transition: transform 0.3s ease;
+        }
+        .faq-item.active .faq-arrow {
+            transform: rotate(180deg);
+        }
+        .faq-answer {
+            background: var(--dark-bg-primary);
+            padding: 0 1.5rem;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            color: var(--dark-text-secondary);
+            line-height: 1.7;
+            text-align: center;
+        }
+        .faq-item.active .faq-answer {
+            padding: 1.5rem 2rem;
+            max-height: 35vh;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+        /* Плавающая кнопка помощи */
+        .help-fab {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(99, 102, 241, 0.4);
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+        .help-fab:hover {
+            transform: translateY(-3px) scale(1.1);
+            box-shadow: 0 12px 35px rgba(99, 102, 241, 0.6);
+        }
+        /* Индикатор горячих клавиш */
+        .hotkey-indicator {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 12px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            z-index: 9999;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--primary);
+        }
+        .hotkey-indicator.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translate(-50%, -50%) scale(1.05);
+        }
+        /* Адаптивность */
+        @media (max-width: 768px) {
+            .modal-content {
+                width: 95%;
+                margin: 2% auto;
+                max-height: 90vh;
+            }
+            .modal-header,
+            .modal-body {
+                padding: 1.5rem;
+            }
+            .hotkeys-grid {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+            .hotkey-item {
+                padding: 1rem;
+                flex-direction: column;
+                text-align: center;
+                gap: 0.5rem;
+            }
+            .help-fab {
+                width: 50px;
+                height: 50px;
+                bottom: 1rem;
+                right: 1rem;
+                font-size: 1.2rem;
+            }
+        }
+    </style>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

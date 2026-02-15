@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+
+{% block title %}Бэкап БД - GaMPT{% endblock %}
+
+{% block nav_links %}
+<li><a href="{% url 'admin_home' %}">🏠 Главная</a></li>
+<li><a href="{% url 'admin_all_tables' %}">🗄️ Все таблицы</a></li>
+<li><a href="{% url 'admin_import_data' %}">📥 Импорт</a></li>
+<li><a href="{% url 'admin_backup' %}" style="color: var(--primary-light);">💾 Бэкап</a></li>
+<li><a href="{% url 'user_profile' %}">👤 Профиль</a></li>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-header { text-align: center; margin-bottom: 2rem; }
+    .page-header h1 { color: var(--dark-text-primary); font-size: 2.2rem; }
+    .backup-section {
+        background: var(--gradient-card);
+        border: 1px solid var(--dark-border);
+        border-radius: 16px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+    }
+    .backup-section h2 { color: var(--dark-text-primary); margin-bottom: 1rem; font-size: 1.3rem; }
+    .btn-backup {
+        background: linear-gradient(135deg, var(--success), var(--success-dark));
+        color: white;
+        padding: 0.9rem 1.5rem;
+        border: none;
+        border-radius: 12px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .btn-backup:hover { opacity: 0.9; }
+    .backup-list { list-style: none; padding: 0; margin: 0; }
+    .backup-list li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--dark-border);
+        color: var(--dark-text-secondary);
+    }
+    .backup-list a { color: var(--primary-light); }
+    .restore-form .form-group { margin-bottom: 1rem; }
+    .restore-form label { display: block; margin-bottom: 0.5rem; color: var(--dark-text-primary); }
+    .restore-form input[type="checkbox"] { margin-right: 0.5rem; }
+    .btn-restore { background: var(--warning); color: #1e293b; padding: 0.8rem 1.5rem; border: none; border-radius: 12px; font-weight: 600; cursor: pointer; }
+    .btn-restore:hover { opacity: 0.9; }
+    .alert-warning { background: rgba(245, 158, 11, 0.2); border: 1px solid var(--warning); border-radius: 12px; padding: 1rem; margin-bottom: 1rem; color: var(--dark-text-primary); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>💾 Резервное копирование БД</h1>
+    <p style="color: var(--dark-text-secondary);">Создание бэкапа PostgreSQL и восстановление из файла</p>
+</div>
+
+<div class="backup-section">
+    <h2>📤 Создать бэкап</h2>
+    <p style="color: var(--dark-text-secondary); margin-bottom: 1rem;">Сохраняет полную копию базы в папку backups и добавляет в список ниже.</p>
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create">
+        <button type="submit" class="btn-backup">Создать бэкап сейчас</button>
+    </form>
+</div>
+
+<div class="backup-section">
+    <h2>📋 Последние бэкапы</h2>
+    {% if backups %}
+    <ul class="backup-list">
+        {% for b in backups %}
+        <li>
+            <span>{{ b.name }} ({{ b.size|filesizeformat }})</span>
+            <a href="{% url 'admin_backup_download' b.name %}">Скачать</a>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p style="color: var(--dark-text-muted);">Пока нет созданных бэкапов.</p>
+    {% endif %}
+</div>
+
+<div class="backup-section">
+    <h2>📥 Восстановить из файла</h2>
+    <div class="alert-warning">Восстановление перезапишет текущую базу данными из файла. Выполняйте только с проверенным .sql файлом (например, созданным через «Создать бэкап»).</div>
+    <form method="post" enctype="multipart/form-data" class="restore-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="restore">
+        <div class="form-group">
+            <label>Файл .sql</label>
+            <input type="file" name="backup_file" accept=".sql" required>
+        </div>
+        <div class="form-group">
+            <label><input type="checkbox" name="confirm_restore" value="yes"> Подтверждаю, что хочу восстановить БД из выбранного файла</label>
+        </div>
+        <button type="submit" class="btn-restore">Восстановить</button>
+    </form>
+</div>
+{% endblock %}

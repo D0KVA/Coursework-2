@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}Настройки - GaMPT{% endblock %}
+{% block nav_links %}
+<li><a href="{% url 'user_profile' %}">Профиль</a></li>
+<li><a href="{% url 'user_settings' %}" style="color: var(--primary-light);">Настройки</a></li>
+{% endblock %}
+{% block extra_css %}
+<style>
+    .settings-card { background: var(--gradient-card); border: 1px solid var(--dark-border); border-radius: 20px; padding: 2rem; max-width: 600px; margin: 0 auto; }
+    .settings-card h2 { color: var(--dark-text-primary); margin-bottom: 1.5rem; }
+    .form-group { margin-bottom: 1.5rem; }
+    .form-group label { display: block; color: var(--dark-text-secondary); margin-bottom: 0.5rem; font-weight: 600; }
+    .form-group select, .form-group input { width: 100%; padding: 0.8rem; border-radius: 10px; border: 1px solid var(--dark-border); background: var(--dark-bg-secondary); color: var(--dark-text-primary); }
+    .btn-save { background: var(--success); color: white; padding: 0.8rem 1.5rem; border: none; border-radius: 10px; font-weight: 600; cursor: pointer; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="settings-card">
+    <h2>⚙️ Настройки</h2>
+    <p style="color: var(--dark-text-muted); font-size: 0.95rem; margin-bottom: 1rem;">Тема и остальные настройки сохраняются в вашем профиле и применяются на всех страницах.</p>
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-group">
+            <label>Тема</label>
+            <select name="theme">
+                <option value="dark" {% if settings.theme == 'dark' %}selected{% endif %}>Тёмная</option>
+                <option value="light" {% if settings.theme == 'light' %}selected{% endif %}>Светлая</option>
+                <option value="system" {% if settings.theme == 'system' %}selected{% endif %}>Системная</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Формат даты</label>
+            <select name="date_format">
+                <option value="d.m.Y" {% if settings.date_format == 'd.m.Y' %}selected{% endif %}>ДД.ММ.ГГГГ</option>
+                <option value="Y-m-d" {% if settings.date_format == 'Y-m-d' %}selected{% endif %}>ГГГГ-ММ-ДД</option>
+                <option value="d/m/Y" {% if settings.date_format == 'd/m/Y' %}selected{% endif %}>ДД/ММ/ГГГГ</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Формат чисел</label>
+            <select name="number_format">
+                <option value="1.2" {% if settings.number_format == '1.2' %}selected{% endif %}>1 234.56</option>
+                <option value="2.2" {% if settings.number_format == '2.2' %}selected{% endif %}>1 234.56 (2 знака)</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Размер страницы (записей)</label>
+            <input type="number" name="page_size" value="{{ settings.page_size }}" min="5" max="100">
+        </div>
+        <button type="submit" class="btn-save">Сохранить</button>
+        <a href="{% url 'user_profile' %}" class="btn btn-secondary" style="margin-left: 1rem;">Отмена</a>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,392 @@
+/* Сброс и базовые настройки */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Poppins", sans-serif;
+  color: #e5e7eb;
+  background: radial-gradient(circle at top left, #0f172a 0, #020617 40%, #000 100%);
+}
+
+/* Вся страница авторизации */
+.auth-page {
+  min-height: 100vh;
+  padding: 24px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Общая «рамка» из двух блоков */
+.auth-shell {
+  width: 100%;
+  max-width: 1120px;
+  display: flex;
+  gap: 28px;
+  position: relative;
+}
+
+/* Декоративные «блики» на фоне */
+.auth-shell::before,
+.auth-shell::after {
+  content: "";
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(50px);
+  opacity: 0.6;
+  z-index: -1;
+}
+
+.auth-shell::before {
+  width: 260px;
+  height: 260px;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.55), transparent 60%);
+  top: -40px;
+  left: -40px;
+}
+
+.auth-shell::after {
+  width: 320px;
+  height: 320px;
+  background: radial-gradient(circle, rgba(249, 115, 22, 0.65), transparent 65%);
+  bottom: -60px;
+  right: -20px;
+}
+
+/* Левая часть с описанием/атмосферой */
+.auth-visual {
+  flex: 1.05;
+  padding: 26px 26px 22px;
+  border-radius: 26px;
+  background: linear-gradient(145deg,
+    rgba(15, 23, 42, 0.7),
+    rgba(30, 64, 175, 0.65),
+    rgba(8, 47, 73, 0.7)
+  );
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  box-shadow:
+    0 24px 80px rgba(15, 23, 42, 0.9),
+    0 0 0 1px rgba(15, 23, 42, 0.6);
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+
+.auth-visual::before {
+  content: "";
+  position: absolute;
+  inset: -120px;
+  background:
+    radial-gradient(circle at 0 0, rgba(56, 189, 248, 0.38), transparent 55%),
+    radial-gradient(circle at 100% 100%, rgba(249, 115, 22, 0.35), transparent 55%);
+  opacity: 0.9;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.auth-brand {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+  z-index: 1;
+}
+
+.brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 30% 0, #bae6fd, #0ea5e9);
+  color: #0b1120;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  font-size: 18px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.95);
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.brand-title {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.brand-subtitle {
+  font-size: 12px;
+  color: #cbd5f5;
+  opacity: 0.9;
+}
+
+.auth-visual-title {
+  position: relative;
+  margin: 4px 0 10px;
+  font-size: 24px;
+  line-height: 1.3;
+  font-weight: 600;
+  color: #f9fafb;
+  z-index: 1;
+}
+
+.auth-visual-text {
+  position: relative;
+  margin: 0 0 18px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #e5e7eb;
+  max-width: 360px;
+  z-index: 1;
+}
+
+.auth-highlights {
+  position: relative;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  z-index: 1;
+}
+
+.auth-highlights li {
+  font-size: 13px;
+  padding: 8px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  color: #e5e7eb;
+}
+
+.auth-highlights li::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: radial-gradient(circle, #38bdf8, #0ea5e9);
+}
+
+/* Правая панель с формой (glass card) */
+.auth-panel {
+  flex: 0.95;
+  display: flex;
+  align-items: center;
+}
+
+.auth-panel-inner {
+  width: 100%;
+  border-radius: 26px;
+  padding: 28px 30px 24px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  box-shadow:
+    0 22px 70px rgba(15, 23, 42, 0.95),
+    0 0 0 1px rgba(15, 23, 42, 0.7);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+/* Заголовок формы */
+.auth-header {
+  margin-bottom: 20px;
+}
+
+
+
+.auth-title {
+  margin: 0 0 4px;
+  font-size: 22px;
+  font-weight: 600;
+  color: #f9fafb;
+}
+
+.auth-subtitle {
+  margin: 0;
+  font-size: 13px;
+  color: #9ca3af;
+}
+
+/* Форма */
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+/* Сетка регистрации */
+.auth-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+
+.auth-field--full {
+  grid-column: 1 / -1;
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.auth-field label {
+  font-size: 13px;
+  color: #d1d5db;
+}
+
+/* Инпуты (пойдут и для Django widgets) */
+.auth-field input,
+.auth-field select,
+.auth-field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(55, 65, 81, 0.9);
+  background: rgba(15, 23, 42, 0.9);
+  color: #f9fafb;
+  font-size: 14px;
+  outline: none;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    background-color 0.18s ease,
+    transform 0.06s ease;
+}
+
+.auth-field input::placeholder {
+  color: #6b7280;
+}
+
+.auth-field input:focus,
+.auth-field select:focus,
+.auth-field textarea:focus {
+  border-color: #38bdf8;
+  box-shadow:
+    0 0 0 1px rgba(56, 189, 248, 0.5),
+    0 0 0 6px rgba(56, 189, 248, 0.18);
+  background: rgba(15, 23, 42, 0.95);
+  transform: translateY(-0.5px);
+}
+
+/* Хинт под полем */
+.auth-hint {
+  font-size: 11px;
+  color: #9ca3af;
+}
+
+/* Ошибки */
+.auth-errors {
+  font-size: 12px;
+  color: #fecaca;
+  background: rgba(127, 29, 29, 0.35);
+  border-radius: 12px;
+  padding: 8px 10px;
+  border: 1px solid rgba(248, 113, 113, 0.65);
+}
+
+/* Кнопка */
+.auth-button {
+  margin-top: 4px;
+  width: 100%;
+  border-radius: 999px;
+  border: none;
+  padding: 11px 16px;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  color: #0b1120;
+  background: radial-gradient(circle at 0 0, #e0f2fe, #38bdf8);
+  box-shadow:
+    0 14px 30px rgba(8, 47, 73, 0.9),
+    0 0 0 1px rgba(148, 163, 184, 0.6);
+  transition:
+    transform 0.09s ease,
+    box-shadow 0.16s ease,
+    filter 0.1s ease;
+}
+
+.auth-button:hover {
+  filter: brightness(1.03);
+  box-shadow:
+    0 18px 38px rgba(8, 47, 73, 0.95),
+    0 0 0 1px rgba(191, 219, 254, 0.7);
+  transform: translateY(-1px);
+}
+
+.auth-button:active {
+  transform: translateY(0);
+  box-shadow:
+    0 8px 18px rgba(8, 47, 73, 0.9),
+    0 0 0 1px rgba(191, 219, 254, 0.7);
+}
+
+/* Переключатель «есть аккаунт / нет аккаунта» */
+.auth-switch {
+  margin: 0;
+  font-size: 13px;
+  color: #9ca3af;
+  text-align: center;
+}
+
+.auth-switch a {
+  color: #38bdf8;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.auth-switch a:hover {
+  text-decoration: underline;
+}
+
+/* Адаптив */
+@media (max-width: 960px) {
+  .auth-shell {
+    flex-direction: column;
+    max-width: 640px;
+  }
+
+  .auth-visual {
+    order: 1;
+    padding: 22px 22px 18px;
+  }
+
+  .auth-panel {
+    order: 2;
+  }
+}
+
+@media (max-width: 640px) {
+  .auth-page {
+    padding: 16px 12px;
+  }
+
+  .auth-panel-inner {
+    padding: 24px 18px 20px;
+    border-radius: 22px;
+  }
+
+  .auth-visual {
+    border-radius: 22px;
+  }
+
+  .auth-form-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+
+{% block title %}Поставки - GaMPT{% endblock %}
+
+{% block nav_links %}
+<li><a href="{% url 'supplier_home' %}">Главная</a></li>
+<li><a href="{% url 'supplier_inventory' %}">Склад</a></li>
+<li><a href="{% url 'supplier_deliveries' %}">Поставки</a></li>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-header { color: var(--dark-text-primary); text-align: center; margin-bottom: 2rem; }
+    .page-header h1 { font-size: 2.5rem; }
+
+    .deliveries-table-container {
+        background: var(--gradient-card);
+        border: 1px solid var(--dark-border);
+        border-radius: 15px;
+        padding: 2rem;
+        overflow-x: auto;
+    }
+    .deliveries-table { width: 100%; border-collapse: collapse; }
+    .deliveries-table th {
+        background: var(--dark-bg-tertiary);
+        padding: 1rem;
+        text-align: left;
+        font-weight: 600;
+        color: var(--dark-text-primary);
+        border-bottom: 2px solid var(--dark-border);
+    }
+    .deliveries-table td {
+        padding: 1rem;
+        border-bottom: 1px solid var(--dark-border);
+        color: var(--dark-text-primary);
+    }
+    .deliveries-table tr:hover { background: rgba(99, 102, 241, 0.1); }
+    .deliveries-table .empty-msg { color: var(--dark-text-muted); }
+
+    .change-badge { padding: 0.4rem 0.8rem; border-radius: 15px; font-size: 0.85rem; font-weight: 600; }
+    .change-insert { background: rgba(16, 185, 129, 0.3); color: var(--success); }
+    .change-update { background: rgba(59, 130, 246, 0.3); color: var(--info); }
+    .change-delete { background: rgba(239, 68, 68, 0.3); color: var(--danger); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>🚚 История поставок</h1>
+</div>
+
+<div class="deliveries-table-container">
+    <table class="deliveries-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Товар</th>
+                <th>Тип изменения</th>
+                <th>Дата и время</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in logs %}
+            <tr>
+                <td><strong>{{ log.id_log }}</strong></td>
+                <td>
+                    {% if log.product %}
+                    {{ log.product.game.name_game }} ({{ log.product.platform.name_platform }})
+                    {% else %}
+                    <em>Товар удален</em>
+                    {% endif %}
+                </td>
+                <td>
+                    <span class="change-badge change-{{ log.change_type|lower }}">
+                        {{ log.change_type }}
+                    </span>
+                </td>
+                <td>{{ log.changed_at|date:"d.m.Y H:i" }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4" class="empty-msg" style="text-align: center; padding: 2rem;">История пуста</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

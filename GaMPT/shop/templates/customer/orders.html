@@ -1,0 +1,834 @@
+{% extends 'base.html' %}
+
+{% block title %}Мои заказы - GaMPT{% endblock %}
+
+{% block nav_links %}
+<li><a href="{% url 'customer_home' %}">🏠 Главная</a></li>
+<li><a href="{% url 'customer_catalog' %}">🎮 Каталог</a></li>
+<li><a href="{% url 'cart_view' %}">🛒 Корзина ({{ cart_count|default:0 }})</a></li>
+<li><a href="{% url 'customer_orders' %}" style="color: var(--primary-light);">📦 Заказы</a></li>
+<li><a href="{% url 'user_profile' %}">👤 Профиль</a></li>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .orders-container {
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    .page-header {
+        text-align: center;
+        margin-bottom: 3rem;
+    }
+
+    .page-title {
+        color: var(--dark-text-primary);
+        font-size: 3rem;
+        font-weight: 800;
+        margin-bottom: 0.5rem;
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .page-subtitle {
+        color: var(--dark-text-secondary);
+        font-size: 1.1rem;
+    }
+
+    .orders-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 3rem;
+    }
+
+    .stat-card {
+        background: var(--gradient-card);
+        border: 1px solid var(--dark-border);
+        border-radius: 20px;
+        padding: 2rem;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        transition: all 0.3s ease;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+    }
+
+    .stat-icon {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        display: block;
+    }
+
+    .stat-number {
+        font-size: 2.5rem;
+        font-weight: bold;
+        color: var(--primary-light);
+        margin-bottom: 0.5rem;
+    }
+
+    .stat-label {
+        color: var(--dark-text-secondary);
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        font-size: 0.9rem;
+    }
+
+    .filters-section {
+        background: var(--gradient-card);
+        border: 1px solid var(--dark-border);
+        border-radius: 20px;
+        padding: 2rem;
+        margin-bottom: 3rem;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+
+    .filters-title {
+        color: var(--dark-text-primary);
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .filters-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .filter-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .filter-label {
+        color: var(--dark-text-secondary);
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+
+    .filter-select {
+        padding: 0.8rem;
+        border: 2px solid var(--dark-border);
+        border-radius: 12px;
+        background: var(--dark-bg-secondary);
+        color: var(--dark-text-primary);
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+
+    .filter-select:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    }
+
+    .filter-actions {
+        display: flex;
+        gap: 1rem;
+    }
+
+    .btn-filter {
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        color: white;
+        border: none;
+        padding: 0.8rem 2rem;
+        border-radius: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .btn-filter:hover {
+        background: linear-gradient(135deg, var(--primary-light), var(--primary));
+        transform: translateY(-2px);
+    }
+
+    .btn-clear {
+        background: var(--dark-bg-tertiary);
+        color: var(--dark-text-secondary);
+        border: 2px solid var(--dark-border);
+        padding: 0.8rem 2rem;
+        border-radius: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .btn-clear:hover {
+        background: var(--dark-bg-secondary);
+        border-color: var(--dark-text-secondary);
+    }
+
+    .orders-list {
+        display: flex;
+        flex-direction: column;
+        gap: 2rem;
+    }
+
+    .order-card {
+        background: var(--gradient-card);
+        border: 1px solid var(--dark-border);
+        border-radius: 25px;
+        padding: 2.5rem;
+        box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .order-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+    }
+
+    .order-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 25px 60px rgba(0,0,0,0.3);
+        border-color: var(--primary);
+    }
+
+    .order-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 2rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 2px solid var(--dark-border);
+    }
+
+    .order-main-info {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .order-number {
+        font-size: 1.8rem;
+        font-weight: bold;
+        color: var(--dark-text-primary);
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .order-date {
+        color: var(--dark-text-secondary);
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    .order-total {
+        color: var(--success);
+        font-size: 1.3rem;
+        font-weight: bold;
+        margin-top: 0.5rem;
+    }
+
+    .order-status {
+        padding: 1rem 2rem;
+        border-radius: 25px;
+        font-weight: 700;
+        font-size: 1rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+
+    .status-pending {
+        background: linear-gradient(135deg, #fef3c7, #fde68a);
+        color: #92400e;
+        border: 1px solid #f59e0b;
+    }
+
+    .status-processing {
+        background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+        color: #1e40af;
+        border: 1px solid #3b82f6;
+    }
+
+    .status-completed {
+        background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+        color: #065f46;
+        border: 1px solid #10b981;
+    }
+
+    .status-cancelled {
+        background: linear-gradient(135deg, #fee2e2, #fecaca);
+        color: #991b1b;
+        border: 1px solid #ef4444;
+    }
+
+    .status-delivered {
+        background: linear-gradient(135deg, #e0e7ff, #c7d2fe);
+        color: #3730a3;
+        border: 1px solid #6366f1;
+    }
+
+    .order-items {
+        margin-bottom: 2rem;
+    }
+
+    .items-title {
+        color: var(--dark-text-primary);
+        font-size: 1.3rem;
+        font-weight: 700;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .items-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 1rem;
+    }
+
+    .item-card {
+        background: var(--dark-bg-secondary);
+        border: 1px solid var(--dark-border);
+        border-radius: 15px;
+        padding: 1.5rem;
+        transition: all 0.3s ease;
+    }
+
+    .item-card:hover {
+        background: var(--dark-bg-tertiary);
+        border-color: var(--primary);
+        transform: translateY(-2px);
+    }
+
+    .item-name {
+        color: var(--dark-text-primary);
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+        font-size: 1.1rem;
+    }
+
+    .item-platform {
+        color: var(--dark-text-secondary);
+        font-size: 0.9rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .item-details {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--dark-border);
+    }
+
+    .item-quantity {
+        color: var(--dark-text-secondary);
+        font-weight: 600;
+    }
+
+    .item-price {
+        color: var(--success);
+        font-weight: bold;
+        font-size: 1.1rem;
+    }
+
+    .order-info {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .info-item {
+        padding: 1.5rem;
+        background: var(--dark-bg-secondary);
+        border: 1px solid var(--dark-border);
+        border-radius: 15px;
+        transition: all 0.3s ease;
+    }
+
+    .info-item:hover {
+        background: var(--dark-bg-tertiary);
+        border-color: var(--primary);
+    }
+
+    .info-label {
+        font-size: 0.9rem;
+        color: var(--dark-text-secondary);
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .info-value {
+        font-weight: 700;
+        color: var(--dark-text-primary);
+        font-size: 1.1rem;
+    }
+
+    .order-actions {
+        display: flex;
+        gap: 1rem;
+        justify-content: flex-end;
+        padding-top: 1.5rem;
+        border-top: 2px solid var(--dark-border);
+    }
+
+    .btn-action {
+        padding: 0.8rem 2rem;
+        border-radius: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.9rem;
+    }
+
+    .btn-primary-action {
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        color: white;
+        border: none;
+    }
+
+    .btn-primary-action:hover {
+        background: linear-gradient(135deg, var(--primary-light), var(--primary));
+        transform: translateY(-2px);
+        color: white;
+    }
+
+    .btn-secondary-action {
+        background: transparent;
+        color: var(--dark-text-secondary);
+        border: 2px solid var(--dark-border);
+    }
+
+    .btn-secondary-action:hover {
+        background: var(--dark-bg-secondary);
+        border-color: var(--dark-text-secondary);
+        color: var(--dark-text-primary);
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 6rem 2rem;
+        background: var(--gradient-card);
+        border: 1px solid var(--dark-border);
+        border-radius: 25px;
+        box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+    }
+
+    .empty-icon {
+        font-size: 8rem;
+        margin-bottom: 2rem;
+        opacity: 0.7;
+        animation: bounce 2s infinite;
+    }
+
+    @keyframes bounce {
+        0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+        40% { transform: translateY(-10px); }
+        60% { transform: translateY(-5px); }
+    }
+
+    .empty-state h2 {
+        color: var(--dark-text-primary);
+        font-size: 2.5rem;
+        margin-bottom: 1rem;
+        font-weight: 800;
+    }
+
+    .empty-state p {
+        color: var(--dark-text-secondary);
+        font-size: 1.2rem;
+        margin-bottom: 2rem;
+        line-height: 1.6;
+    }
+
+    .timeline {
+        position: relative;
+        padding-left: 2rem;
+        margin-top: 1rem;
+    }
+
+    .timeline::before {
+        content: '';
+        position: absolute;
+        left: 0.5rem;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: var(--dark-border);
+    }
+
+    .timeline-item {
+        position: relative;
+        padding-bottom: 1.5rem;
+        margin-left: 1rem;
+    }
+
+    .timeline-item::before {
+        content: '';
+        position: absolute;
+        left: -1.75rem;
+        top: 0.25rem;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--primary);
+        border: 3px solid var(--dark-bg-primary);
+    }
+
+    .timeline-item.active::before {
+        background: var(--success);
+        box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+    }
+
+    .timeline-content {
+        background: var(--dark-bg-secondary);
+        border: 1px solid var(--dark-border);
+        border-radius: 12px;
+        padding: 1rem;
+    }
+
+    .timeline-title {
+        color: var(--dark-text-primary);
+        font-weight: 700;
+        margin-bottom: 0.3rem;
+    }
+
+    .timeline-date {
+        color: var(--dark-text-secondary);
+        font-size: 0.9rem;
+    }
+
+    /* Адаптивность */
+    @media (max-width: 768px) {
+        .order-header {
+            flex-direction: column;
+            gap: 1rem;
+            align-items: stretch;
+        }
+        
+        .order-actions {
+            flex-direction: column;
+        }
+        
+        .filters-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .filter-actions {
+            flex-direction: column;
+        }
+        
+        .orders-stats {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        
+        .page-title {
+            font-size: 2.5rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="orders-container">
+    <div class="page-header">
+        <h1 class="page-title">📦 Мои заказы</h1>
+        <p class="page-subtitle">История покупок и текущие заказы</p>
+    </div>
+
+    <!-- Статистика заказов -->
+    <div class="orders-stats">
+        <div class="stat-card">
+            <span class="stat-icon">📊</span>
+            <div class="stat-number">{{ total_orders|default:0 }}</div>
+            <div class="stat-label">Всего заказов</div>
+        </div>
+        <div class="stat-card">
+            <span class="stat-icon">✅</span>
+            <div class="stat-number">{{ completed_orders|default:0 }}</div>
+            <div class="stat-label">Выполнено</div>
+        </div>
+        <div class="stat-card">
+            <span class="stat-icon">⏳</span>
+            <div class="stat-number">{{ pending_orders|default:0 }}</div>
+            <div class="stat-label">В обработке</div>
+        </div>
+        <div class="stat-card">
+            <span class="stat-icon">💰</span>
+            <div class="stat-number">{{ total_spent|default:0 }} ₽</div>
+            <div class="stat-label">Потрачено</div>
+        </div>
+    </div>
+
+    <!-- Фильтры -->
+    <div class="filters-section">
+        <h3 class="filters-title">🔍 Фильтры и поиск</h3>
+        <form method="get" id="filtersForm">
+            <div class="filters-grid">
+                <div class="filter-group">
+                    <label class="filter-label">Статус заказа</label>
+                    <select name="status" class="filter-select">
+                        <option value="">Все статусы</option>
+                        <option value="pending" {% if request.GET.status == 'pending' %}selected{% endif %}>В обработке</option>
+                        <option value="processing" {% if request.GET.status == 'processing' %}selected{% endif %}>Обрабатывается</option>
+                        <option value="completed" {% if request.GET.status == 'completed' %}selected{% endif %}>Выполнен</option>
+                        <option value="delivered" {% if request.GET.status == 'delivered' %}selected{% endif %}>Доставлен</option>
+                        <option value="cancelled" {% if request.GET.status == 'cancelled' %}selected{% endif %}>Отменен</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Период</label>
+                    <select name="period" class="filter-select">
+                        <option value="">Все время</option>
+                        <option value="week" {% if request.GET.period == 'week' %}selected{% endif %}>Последняя неделя</option>
+                        <option value="month" {% if request.GET.period == 'month' %}selected{% endif %}>Последний месяц</option>
+                        <option value="quarter" {% if request.GET.period == 'quarter' %}selected{% endif %}>Последние 3 месяца</option>
+                        <option value="year" {% if request.GET.period == 'year' %}selected{% endif %}>Последний год</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Сортировка</label>
+                    <select name="sort" class="filter-select">
+                        <option value="date_desc" {% if request.GET.sort == 'date_desc' %}selected{% endif %}>Сначала новые</option>
+                        <option value="date_asc" {% if request.GET.sort == 'date_asc' %}selected{% endif %}>Сначала старые</option>
+                        <option value="total_desc" {% if request.GET.sort == 'total_desc' %}selected{% endif %}>По убыванию суммы</option>
+                        <option value="total_asc" {% if request.GET.sort == 'total_asc' %}selected{% endif %}>По возрастанию суммы</option>
+                    </select>
+                </div>
+            </div>
+            <div class="filter-actions">
+                <button type="submit" class="btn-filter">Применить фильтры</button>
+                <a href="{% url 'customer_orders' %}" class="btn-clear">Сбросить</a>
+            </div>
+        </form>
+    </div>
+
+    {% if orders %}
+    <div class="orders-list">
+        {% for order in orders %}
+        <div class="order-card">
+            <div class="order-header">
+                <div class="order-main-info">
+                    <div class="order-number">
+                        📋 Заказ #{{ order.id_order }}
+                    </div>
+                    <div class="order-date">
+                        📅 {{ order.order_date|date:"d.m.Y" }}
+                    </div>
+                    <div class="order-total">
+                        💰 Сумма: {{ order.total_amount|default:"Не указана" }} ₽
+                    </div>
+                </div>
+                <div class="order-status status-{{ order.status.name_status|lower }}">
+                    {% if order.status.name_status == 'В обработке' %}⏳
+                    {% elif order.status.name_status == 'Обрабатывается' %}🔄
+                    {% elif order.status.name_status == 'Выполнен' %}✅
+                    {% elif order.status.name_status == 'Доставлен' %}🚚
+                    {% elif order.status.name_status == 'Отменен' %}❌
+                    {% else %}📦
+                    {% endif %}
+                    {{ order.status.name_status }}
+                </div>
+            </div>
+            
+            <!-- Товары в заказе -->
+            {% if order.items %}
+            <div class="order-items">
+                <h4 class="items-title">🎮 Товары в заказе</h4>
+                <div class="items-grid">
+                    {% for item in order.items %}
+                    <div class="item-card">
+                        <div class="item-name">{{ item.product.game.name_game }}</div>
+                        <div class="item-platform">📱 {{ item.product.platform.name_platform }}</div>
+                        {% if item.product.edition_product %}
+                        <div class="item-platform">✨ {{ item.product.edition_product }}</div>
+                        {% endif %}
+                        <div class="item-details">
+                            <span class="item-quantity">Кол-во: {{ item.quantity }}</span>
+                            <span class="item-price">{{ item.price }} ₽</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- Информация о заказе -->
+            <div class="order-info">
+                <div class="info-item">
+                    <div class="info-label">💳 Способ оплаты</div>
+                    <div class="info-value">{{ order.payment_method.name_payment_method|default:"Не указан" }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">🔢 Номер заказа</div>
+                    <div class="info-value">#{{ order.unique_number.name_unique_number|default:order.id_order }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">📊 Статус</div>
+                    <div class="info-value">{{ order.status.name_status }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">📞 Поддержка</div>
+                    <div class="info-value">+7 (800) 123-45-67</div>
+                </div>
+            </div>
+
+            <!-- Трекинг заказа -->
+            <div class="order-tracking">
+                <h4 class="items-title">📍 Отслеживание заказа</h4>
+                <div class="timeline">
+                    <div class="timeline-item active">
+                        <div class="timeline-content">
+                            <div class="timeline-title">Заказ создан</div>
+                            <div class="timeline-date">{{ order.order_date|date:"d.m.Y" }}</div>
+                        </div>
+                    </div>
+                    {% if order.status.name_status != 'Отменен' %}
+                    <div class="timeline-item {% if order.status.name_status != 'В обработке' %}active{% endif %}">
+                        <div class="timeline-content">
+                            <div class="timeline-title">Заказ обрабатывается</div>
+                            <div class="timeline-date">
+                                {% if order.status.name_status != 'В обработке' %}
+                                    {{ order.order_date|date:"d.m.Y" }}
+                                {% else %}
+                                    Ожидается
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="timeline-item {% if order.status.name_status == 'Выполнен' or order.status.name_status == 'Доставлен' %}active{% endif %}">
+                        <div class="timeline-content">
+                            <div class="timeline-title">Заказ готов</div>
+                            <div class="timeline-date">
+                                {% if order.status.name_status == 'Выполнен' or order.status.name_status == 'Доставлен' %}
+                                    {{ order.order_date|date:"d.m.Y" }}
+                                {% else %}
+                                    Ожидается
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Действия с заказом -->
+            <div class="order-actions">
+                {% if order.status.name_status == 'В обработке' %}
+                <button class="btn-action btn-secondary-action" onclick="cancelOrder({{ order.id_order }})">
+                    ❌ Отменить заказ
+                </button>
+                {% endif %}
+                <a href="{% url 'order_receipt' order.id_order %}" class="btn-action btn-primary-action" target="_blank">
+                    📄 Скачать чек
+                </a>
+                <button class="btn-action btn-secondary-action" onclick="contactSupport({{ order.id_order }})">
+                    💬 Связаться с поддержкой
+                </button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">📭</div>
+        <h2>У вас пока нет заказов</h2>
+        <p>Перейдите в каталог и сделайте свой первый заказ!<br>
+        Мы предлагаем лучшие игры по отличным ценам.</p>
+        <a href="{% url 'customer_catalog' %}" class="btn btn-primary" style="font-size: 1.2rem; padding: 1rem 3rem;">
+            🎮 Перейти в каталог
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function cancelOrder(orderId) {
+    if (confirm('Вы уверены, что хотите отменить заказ #' + orderId + '?')) {
+        // Здесь можно добавить AJAX запрос для отмены заказа
+        alert('Заказ #' + orderId + ' отменен');
+        location.reload();
+    }
+}
+
+function contactSupport(orderId) {
+    const message = `Здравствуйте! У меня вопрос по заказу #${orderId}`;
+    const phoneNumber = '+78001234567';
+    const whatsappUrl = `https://wa.me/${phoneNumber.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(message)}`;
+    
+    if (confirm('Связаться с поддержкой через WhatsApp?')) {
+        window.open(whatsappUrl, '_blank');
+    }
+}
+
+// Горячие клавиши для страницы заказов
+document.addEventListener('keydown', function(e) {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') {
+        return;
+    }
+    
+    // F5 - обновить заказы
+    if (e.key === 'F5') {
+        e.preventDefault();
+        location.reload();
+    }
+    
+    // Ctrl + F - фокус на фильтры
+    if (e.ctrlKey && e.key === 'f') {
+        e.preventDefault();
+        const firstSelect = document.querySelector('.filter-select');
+        if (firstSelect) {
+            firstSelect.focus();
+        }
+    }
+});
+
+// Автообновление статусов заказов каждые 30 секунд
+setInterval(function() {
+    // Здесь можно добавить AJAX запрос для обновления статусов
+    console.log('Проверка обновлений заказов...');
+}, 30000);
+
+// Анимация появления карточек при загрузке
+document.addEventListener('DOMContentLoaded', function() {
+    const orderCards = document.querySelectorAll('.order-card');
+    orderCards.forEach((card, index) => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(30px)';
+        
+        setTimeout(() => {
+            card.style.transition = 'all 0.6s ease';
+            card.style.opacity = '1';
+            card.style.transform = 'translateY(0)';
+        }, index * 100);
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+
+{% block title %}Панель поставщика - GaMPT{% endblock %}
+
+{% block nav_links %}
+<li><a href="{% url 'supplier_home' %}">Главная</a></li>
+<li><a href="{% url 'supplier_inventory' %}">Склад</a></li>
+<li><a href="{% url 'supplier_deliveries' %}">Поставки</a></li>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-header {
+        color: white;
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+
+    .page-header h1 {
+        font-size: 2.5rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 2rem;
+        margin-bottom: 3rem;
+    }
+
+    .stat-card {
+        background: white;
+        border-radius: 15px;
+        padding: 2.5rem;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        text-align: center;
+        transition: transform 0.3s;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-5px);
+    }
+
+    .stat-icon {
+        font-size: 3.5rem;
+        margin-bottom: 1rem;
+    }
+
+    .stat-value {
+        font-size: 3rem;
+        font-weight: bold;
+        color: #6366f1;
+        margin-bottom: 0.5rem;
+    }
+
+    .stat-label {
+        color: #64748b;
+        font-size: 1.2rem;
+    }
+
+    .low-stock {
+        background: white;
+        border-radius: 15px;
+        padding: 2rem;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+
+    .low-stock h2 {
+        margin-bottom: 1.5rem;
+        color: #1e293b;
+    }
+
+    .stock-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .stock-item:last-child {
+        border-bottom: none;
+    }
+
+    .stock-name {
+        font-weight: 600;
+        color: #1e293b;
+    }
+
+    .stock-count {
+        background: #fee2e2;
+        color: #991b1b;
+        padding: 0.4rem 0.8rem;
+        border-radius: 15px;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>📦 Панель поставщика</h1>
+    <p>Управление складом и поставками</p>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon">🎮</div>
+        <div class="stat-value">{{ total_products }}</div>
+        <div class="stat-label">Всего товаров</div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon">⚠️</div>
+        <div class="stat-value">{{ low_stock.count }}</div>
+        <div class="stat-label">Требуют пополнения</div>
+    </div>
+</div>
+
+<div class="low-stock">
+    <h2>⚠️ Товары с низким остатком (менее 10 шт.)</h2>
+    
+    {% if low_stock %}
+        {% for product in low_stock %}
+        <div class="stock-item">
+            <div class="stock-name">{{ product.game.name_game }} ({{ product.platform.name_platform }})</div>
+            <div class="stock-count">{{ product.count_product }} шт.</div>
+        </div>
+        {% endfor %}
+    {% else %}
+    <p style="text-align: center; color: #64748b; padding: 2rem;">Все товары в достаточном количестве</p>
+    {% endif %}
+</div>
+{% endblock %}

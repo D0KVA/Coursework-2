@@ -1,0 +1,260 @@
+{% extends 'base.html' %}
+
+{% block title %}Аналитика - GaMPT{% endblock %}
+
+{% block nav_links %}
+<li><a href="{% url 'director_home' %}">Главная</a></li>
+<li><a href="{% url 'director_reports' %}">Отчеты</a></li>
+<li><a href="{% url 'director_analytics' %}">Аналитика</a></li>
+<li><a href="{% url 'director_suppliers' %}">Поставщики</a></li>
+<li><a href="{% url 'director_external_api' %}">Внешний API</a></li>
+<li><a href="{% url 'user_profile' %}">Профиль</a></li>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-header {
+        color: var(--dark-text-primary);
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+    .page-header h1 { font-size: 2.5rem; margin-bottom: 0.5rem; }
+    .page-header p { color: var(--dark-text-secondary); }
+    .filter-card {
+        background: var(--gradient-card);
+        border: 1px solid var(--dark-border);
+        border-radius: 15px;
+        padding: 1.5rem 2rem;
+        margin-bottom: 2rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        align-items: flex-end;
+    }
+    .filter-card label { color: var(--dark-text-secondary); margin-right: 0.5rem; }
+    .filter-card input {
+        padding: 0.5rem 0.75rem;
+        border-radius: 8px;
+        border: 1px solid var(--dark-border);
+        background: var(--dark-bg-primary);
+        color: var(--dark-text-primary);
+        font-size: 1rem;
+    }
+    .filter-card input:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25);
+    }
+    .filter-card button, .filter-card a { padding: 0.6rem 1.2rem; border-radius: 8px; text-decoration: none; font-weight: 600; border: none; cursor: pointer; }
+    .btn-export { background: var(--success); color: white; }
+    .btn-export:hover { opacity: 0.9; }
+    .charts-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 2rem; margin-bottom: 2rem; }
+    .chart-card {
+        background: var(--gradient-card);
+        border: 1px solid var(--dark-border);
+        border-radius: 15px;
+        padding: 1.5rem;
+        height: 320px;
+        display: flex;
+        flex-direction: column;
+    }
+    .chart-card h3 { color: var(--dark-text-primary); margin-bottom: 1rem; font-size: 1.2rem; flex-shrink: 0; }
+    .chart-card .chart-wrap {
+        flex: 1;
+        min-height: 0;
+        position: relative;
+        height: 240px;
+    }
+    .chart-card .chart-wrap canvas { max-height: 100% !important; width: 100% !important; }
+    .analytics-table-container {
+        background: var(--gradient-card);
+        border: 1px solid var(--dark-border);
+        border-radius: 15px;
+        padding: 2rem;
+        overflow-x: auto;
+    }
+    .analytics-table { width: 100%; border-collapse: collapse; }
+    .analytics-table th {
+        background: var(--dark-bg-tertiary);
+        padding: 1rem;
+        text-align: left;
+        font-weight: 600;
+        color: var(--dark-text-primary);
+        border-bottom: 2px solid var(--dark-border);
+    }
+    .analytics-table td {
+        padding: 1rem;
+        border-bottom: 1px solid var(--dark-border);
+        color: var(--dark-text-secondary);
+    }
+    .analytics-table tr:hover { background: rgba(99, 102, 241, 0.12); }
+    .revenue-value { color: var(--success); font-weight: bold; }
+    .sales-badge {
+        background: rgba(59, 130, 246, 0.25);
+        color: var(--info-dark);
+        padding: 0.3rem 0.6rem;
+        border-radius: 10px;
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+    .theme-light .sales-badge { color: #1d4ed8; background: rgba(59, 130, 246, 0.2); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>📈 Детальная аналитика</h1>
+    <p>Сводные таблицы и диаграммы за период</p>
+</div>
+
+<form method="get" action="{% url 'director_analytics' %}" class="filter-card">
+    <div>
+        <label>Период с</label>
+        <input type="date" name="date_from" value="{{ date_from }}">
+    </div>
+    <div>
+        <label>по</label>
+        <input type="date" name="date_to" value="{{ date_to }}">
+    </div>
+    <button type="submit" class="btn btn-primary">Применить</button>
+    <a href="{% url 'director_analytics_export_csv' %}?date_from={{ date_from }}&date_to={{ date_to }}" class="btn-export">📥 Экспорт CSV</a>
+</form>
+
+<div class="charts-row">
+    <div class="chart-card">
+        <h3>📊 Выручка по месяцам</h3>
+        <div class="chart-wrap"><canvas id="chartMonths"></canvas></div>
+    </div>
+    <div class="chart-card">
+        <h3>🥧 Топ товаров по выручке</h3>
+        <div class="chart-wrap"><canvas id="chartTop"></canvas></div>
+    </div>
+    <div class="chart-card">
+        <h3>🎮 Выручка по платформам</h3>
+        <div class="chart-wrap"><canvas id="chartPlatforms"></canvas></div>
+    </div>
+</div>
+
+<div class="analytics-table-container">
+    <h3 style="color: var(--dark-text-primary); margin-bottom: 1rem;">Сводная таблица: топ-10 товаров за период</h3>
+    <table class="analytics-table">
+        <thead>
+            <tr>
+                <th>Игра</th>
+                <th>Платформа</th>
+                <th>Издание</th>
+                <th>Продаж</th>
+                <th>Выручка</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for product in products_stats %}
+            <tr>
+                <td><strong>{{ product.game.name_game }}</strong></td>
+                <td>{{ product.platform.name_platform }}</td>
+                <td>{{ product.edition_product|default:"Стандарт" }}</td>
+                <td><span class="sales-badge">{{ product.total_sales|default:0 }}</span></td>
+                <td><span class="revenue-value">{{ product.revenue|default:0|floatformat:2 }} ₽</span></td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5" style="text-align: center; color: var(--dark-text-muted); padding: 2rem;">Данных за выбранный период нет</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const root = document.documentElement;
+    const textColor = getComputedStyle(root).getPropertyValue('--dark-text-primary').trim() || '#f1f5f9';
+    const textMuted = getComputedStyle(root).getPropertyValue('--dark-text-secondary').trim() || '#cbd5e1';
+    const gridColor = getComputedStyle(root).getPropertyValue('--dark-border').trim() || '#475569';
+
+    const chartOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { display: false },
+            tooltip: { titleColor: textColor, bodyColor: textMuted }
+        },
+        scales: {
+            x: { ticks: { color: textMuted }, grid: { color: gridColor } },
+            y: { ticks: { color: textMuted }, grid: { color: gridColor } }
+        }
+    };
+    const scaleOptionsY = {
+        responsive: true,
+        maintainAspectRatio: false,
+        indexAxis: 'y',
+        plugins: { legend: { display: false }, tooltip: { titleColor: textColor, bodyColor: textMuted } },
+        scales: {
+            x: { ticks: { color: textMuted }, grid: { color: gridColor } },
+            y: { ticks: { color: textMuted }, grid: { color: gridColor } }
+        }
+    };
+    const doughnutLegend = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { labels: { color: textColor, padding: 12 } },
+            tooltip: { titleColor: textColor, bodyColor: textMuted }
+        }
+    };
+
+    const monthsLabels = {{ months_labels|safe }};
+    const monthsRevenue = {{ months_revenue|safe }};
+    const topLabels = {{ top_labels|safe }};
+    const topValues = {{ top_values|safe }};
+    const platformLabels = {{ platform_labels|safe }};
+    const platformValues = {{ platform_values|safe }};
+
+    if (document.getElementById('chartMonths')) {
+        new Chart(document.getElementById('chartMonths'), {
+            type: 'line',
+            data: {
+                labels: monthsLabels,
+                datasets: [{
+                    label: 'Выручка (₽)',
+                    data: monthsRevenue,
+                    borderColor: '#6366f1',
+                    backgroundColor: 'rgba(99, 102, 241, 0.2)',
+                    fill: true,
+                    tension: 0.3
+                }]
+            },
+            options: chartOptions
+        });
+    }
+    if (document.getElementById('chartTop') && topLabels.length) {
+        new Chart(document.getElementById('chartTop'), {
+            type: 'bar',
+            data: {
+                labels: topLabels,
+                datasets: [{
+                    label: 'Выручка (₽)',
+                    data: topValues,
+                    backgroundColor: ['#6366f1', '#8b5cf6', '#ec4899', '#10b981', '#f59e0b']
+                }]
+            },
+            options: scaleOptionsY
+        });
+    }
+    if (document.getElementById('chartPlatforms') && platformLabels.length) {
+        new Chart(document.getElementById('chartPlatforms'), {
+            type: 'doughnut',
+            data: {
+                labels: platformLabels,
+                datasets: [{
+                    data: platformValues,
+                    backgroundColor: ['#6366f1', '#8b5cf6', '#ec4899', '#10b981', '#f59e0b', '#06b6d4']
+                }]
+            },
+            options: doughnutLegend
+        });
+    }
+});
+</script>
+{% endblock %}

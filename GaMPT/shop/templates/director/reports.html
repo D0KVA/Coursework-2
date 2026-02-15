@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+
+{% block title %}Отчеты - GaMPT{% endblock %}
+
+{% block nav_links %}
+<li><a href="{% url 'director_home' %}">Главная</a></li>
+<li><a href="{% url 'director_reports' %}">Отчеты</a></li>
+<li><a href="{% url 'director_analytics' %}">Аналитика</a></li>
+<li><a href="{% url 'director_suppliers' %}">Поставщики</a></li>
+<li><a href="{% url 'director_external_api' %}">Внешний API</a></li>
+<li><a href="{% url 'user_profile' %}">Профиль</a></li>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-header { color: var(--dark-text-primary); text-align: center; margin-bottom: 2rem; }
+    .page-header h1 { font-size: 2.5rem; }
+
+    .orders-table-container {
+        background: var(--gradient-card);
+        border: 1px solid var(--dark-border);
+        border-radius: 15px;
+        padding: 2rem;
+        overflow-x: auto;
+    }
+    .orders-table { width: 100%; border-collapse: collapse; }
+    .orders-table th {
+        background: var(--dark-bg-tertiary);
+        padding: 1rem;
+        text-align: left;
+        font-weight: 600;
+        color: var(--dark-text-primary);
+        border-bottom: 2px solid var(--dark-border);
+    }
+    .orders-table td {
+        padding: 1rem;
+        border-bottom: 1px solid var(--dark-border);
+        color: var(--dark-text-primary);
+    }
+    .orders-table tr:hover { background: rgba(99, 102, 241, 0.1); }
+
+    .status-badge { padding: 0.4rem 0.8rem; border-radius: 15px; font-size: 0.85rem; font-weight: 600; }
+    .status-pending { background: rgba(245, 158, 11, 0.3); color: var(--warning); }
+    .status-completed { background: rgba(16, 185, 129, 0.3); color: var(--success); }
+    .status-cancelled { background: rgba(239, 68, 68, 0.3); color: var(--danger); }
+    .status-select { padding: 0.35rem 0.5rem; border-radius: 8px; border: 1px solid var(--dark-border); background: var(--dark-bg-primary); color: var(--dark-text-primary); font-size: 0.9rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>📋 Отчеты по заказам</h1>
+    <p style="color: var(--dark-text-secondary); font-size: 1rem; margin-top: 0.5rem;">Изменить статус заказа (например, отметить «Доставлен»): выберите новый статус в колонке «Действия» — изменение сохранится автоматически.</p>
+</div>
+
+<div class="orders-table-container">
+    <table class="orders-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Пользователь</th>
+                <th>Дата</th>
+                <th>Способ оплаты</th>
+                <th>Статус</th>
+                <th>Номер</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for order in orders %}
+            <tr>
+                <td><strong>#{{ order.id_order }}</strong></td>
+                <td>{{ order.user.first_name_user }} {{ order.user.last_name_user }}</td>
+                <td>{{ order.order_date }}</td>
+                <td>{{ order.payment_method.name_payment_method }}</td>
+                <td>
+                    <span class="status-badge status-{{ order.status.name_status|lower }}">
+                        {{ order.status.name_status }}
+                    </span>
+                </td>
+                <td>#{{ order.unique_number.name_unique_number }}</td>
+                <td>
+                    <form method="post" action="{% url 'director_change_order_status' order.id_order %}" style="display:inline;" class="status-form">
+                        {% csrf_token %}
+                        <select name="status_id" class="status-select" onchange="this.form.submit()">
+                            {% for s in statuses %}
+                            <option value="{{ s.id_status }}" {% if order.status.id_status == s.id_status %}selected{% endif %}>{{ s.name_status }}</option>
+                            {% endfor %}
+                        </select>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
